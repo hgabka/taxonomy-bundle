@@ -89,4 +89,20 @@ class HgabkaTaxonomyBundle extends AbstractBundle
 
         $container->import('../config/services.php');
     }
+
+    public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        $container->extension('doctrine', [
+            'orm' => [
+                'mappings' => [
+                    'HgabkaTaxonomyBundle' => [
+                        'type' => 'attribute',
+                        'is_bundle' => false,
+                        'dir' => __DIR__ . '/Entity',
+                        'prefix' => 'Hgabka\\TaxonomyBundle\\Entity',
+                    ],
+                ],
+            ],
+        ]);
+    }
 }

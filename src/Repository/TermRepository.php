@@ -1,0 +1,247 @@
+<?php
+
+namespace Hgabka\TaxonomyBundle\Repository;
+
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
+use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Entity\TermTranslation;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+
+use function sprintf;
+
+/**
+ * The terms. The terms of a taxonomy are a tree of their own, under a hidden root term (see getRoot); the queries of
+ * the site go through onlyVisible(), so an offline term (and everything below it) is as if it was not there.
+ *
+ * @extends ServiceEntityRepository<Term>
+ */
+class TermRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry, private readonly TaxonomyRegistry $taxonomies)
+    {
+        parent::__construct($registry, Term::class);
+    }
+
+    /**
+     * The hidden root of the tree of a taxonomy, null if there is none yet (reading never creates it: no root is an
+     * empty tree). Should there be more than one by accident, the oldest.
+     */
+    public function getRoot(string $taxonomy): ?Term
+    {
+        $root = $this->createQueryBuilder('t')
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.parent IS NULL')
+            ->setParameter('taxonomy', $taxonomy)
+            ->orderBy('t.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult()
+        ;
+
+        return $root instanceof Term ? $root : null;
+    }
+
+    /**
+     * The hidden root of the tree of a taxonomy, made (and the entity manager flushed, the tree needs it) if it is not
+     * there yet. Only for the taxonomies of the configuration.
+     *
+     * @throws UnknownTaxonomyException
+     */
+    public function getOrCreateRoot(string $taxonomy): Term
+    {
+        $root = $this->getRoot($taxonomy);
+        if (null !== $root) {
+            return $root;
+        }
+
+        if (!$this->taxonomies->has($taxonomy)) {
+            throw UnknownTaxonomyException::forCode($taxonomy, $this->taxonomies->codes());
+        }
+
+        $root = new Term($taxonomy);
+        $this->getEntityManager()->persist($root);
+        $this->getEntityManager()->flush();
+
+        return $root;
+    }
+
+    /**
+     * Only the terms that are there for the site: online, with no offline ancestor (the hidden root is online).
+     */
+    public function onlyVisible(QueryBuilder $qb, string $alias = 't'): QueryBuilder
+    {
+        $ancestor = 'anc_' . $alias;
+
+        return $qb
+            ->andWhere($alias . '.online = true')
+            ->andWhere(sprintf(
+                'NOT EXISTS (SELECT %1$s.id FROM %2$s %1$s WHERE %1$s.taxonomy = %3$s.taxonomy AND %1$s.lft < %3$s.lft AND %1$s.rgt > %3$s.rgt AND %1$s.online = false)',
+                $ancestor,
+                Term::class,
+                $alias,
+            ))
+        ;
+    }
+
+    /**
+     * Only the terms that exist in the language: the ones with a title in it.
+     */
+    public function onlyInLocale(QueryBuilder $qb, string $locale, string $alias = 't'): QueryBuilder
+    {
+        $translation = 'loc_' . $alias;
+
+        return $qb
+            ->innerJoin($alias . '.translations', $translation, 'WITH', sprintf("%1\$s.locale = :locale_%2\$s AND %1\$s.title IS NOT NULL AND %1\$s.title <> ''", $translation, $alias))
+            ->setParameter('locale_' . $alias, $locale)
+        ;
+    }
+
+    /**
+     * The terms of a taxonomy in the order of the tree (a level shows how deep a term is), without the hidden root.
+     * With a language only the terms that exist in it. By default only the visible ones, the admin asks for all.
+     *
+     * @return list<Term>
+     */
+    public function findByTaxonomy(string $taxonomy, ?string $locale = null, bool $onlyVisible = true): array
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.parent IS NOT NULL')
+            ->setParameter('taxonomy', $taxonomy)
+            ->orderBy('t.lft', 'ASC')
+        ;
+        if (null !== $locale) {
+            $this->onlyInLocale($qb, $locale);
+        }
+        if ($onlyVisible) {
+            $this->onlyVisible($qb);
+        }
+
+        /** @var list<Term> $terms */
+        $terms = $qb->getQuery()->getResult();
+
+        return $terms;
+    }
+
+    /**
+     * The tree of a taxonomy as a list in the order of the tree: see findByTaxonomy().
+     *
+     * @return list<Term>
+     */
+    public function getTree(string $taxonomy, ?string $locale = null, bool $onlyVisible = true): array
+    {
+        return $this->findByTaxonomy($taxonomy, $locale, $onlyVisible);
+    }
+
+    /**
+     * The term of a slug in a language.
+     */
+    public function findOneBySlug(string $taxonomy, string $slug, string $locale, bool $onlyVisible = true): ?Term
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->innerJoin('t.translations', 'tr', 'WITH', "tr.locale = :locale AND tr.slug = :slug AND tr.title IS NOT NULL AND tr.title <> ''")
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.parent IS NOT NULL')
+            ->setParameter('taxonomy', $taxonomy)
+            ->setParameter('locale', $locale)
+            ->setParameter('slug', $slug)
+            ->setMaxResults(1)
+        ;
+        if ($onlyVisible) {
+            $this->onlyVisible($qb);
+        }
+
+        $term = $qb->getQuery()->getOneOrNullResult();
+
+        return $term instanceof Term ? $term : null;
+    }
+
+    /**
+     * The ids of the descendants of a term (and the term itself), in the order of the tree. By default only the
+     * visible ones, so what is below an offline term is not in the list.
+     *
+     * @return list<int>
+     */
+    public function getSubtreeIds(Term $term, bool $includeSelf = true, bool $onlyVisible = true): array
+    {
+        if (null === $term->getLeft() || null === $term->getRight()) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('t')
+            ->select('t.id')
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.lft >= :lft')
+            ->andWhere('t.rgt <= :rgt')
+            ->setParameter('taxonomy', $term->getTaxonomy())
+            ->setParameter('lft', $term->getLeft())
+            ->setParameter('rgt', $term->getRight())
+            ->orderBy('t.lft', 'ASC')
+        ;
+        if (!$includeSelf) {
+            $qb->andWhere('t.id <> :self')->setParameter('self', $term->getId());
+        }
+        if ($onlyVisible) {
+            $this->onlyVisible($qb);
+        }
+
+        /** @var list<array{id: int}> $rows */
+        $rows = $qb->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
+    /**
+     * The ancestors of a term, the top one first, without the hidden root.
+     *
+     * @return list<Term>
+     */
+    public function getAncestors(Term $term): array
+    {
+        if (null === $term->getLeft() || null === $term->getRight()) {
+            return [];
+        }
+
+        /** @var list<Term> $ancestors */
+        $ancestors = $this->createQueryBuilder('t')
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.lft < :lft')
+            ->andWhere('t.rgt > :rgt')
+            ->andWhere('t.parent IS NOT NULL')
+            ->setParameter('taxonomy', $term->getTaxonomy())
+            ->setParameter('lft', $term->getLeft())
+            ->setParameter('rgt', $term->getRight())
+            ->orderBy('t.lft', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return $ancestors;
+    }
+
+    /**
+     * Is the slug taken in the taxonomy and the language (by another term than the given one)?
+     */
+    public function isSlugTaken(string $taxonomy, string $locale, string $slug, ?Term $except = null): bool
+    {
+        $qb = $this->getEntityManager()->createQueryBuilder()
+            ->select('COUNT(tr.id)')
+            ->from(TermTranslation::class, 'tr')
+            ->innerJoin('tr.translatable', 't')
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('tr.locale = :locale')
+            ->andWhere('tr.slug = :slug')
+            ->setParameter('taxonomy', $taxonomy)
+            ->setParameter('locale', $locale)
+            ->setParameter('slug', $slug)
+        ;
+        if (null !== $except?->getId()) {
+            $qb->andWhere('t.id <> :except')->setParameter('except', $except->getId());
+        }
+
+        return (int) $qb->getQuery()->getSingleScalarResult() > 0;
+    }
+}

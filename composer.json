@@ -19,18 +19,19 @@
         }
     ],
     "require": {
-        "php": "^8.4",
         "a2lix/translation-form-bundle": "^4.0",
         "doctrine/doctrine-bundle": "^2.11|^3.0",
         "doctrine/orm": "^3.0",
         "gedmo/doctrine-extensions": "^3.22",
         "hgabka/doctrine-translatable-bundle": "^8.10",
         "hgabka/utils-bundle": "^8.16.0",
+        "php": "^8.4",
         "sonata-project/admin-bundle": "^4.0",
         "sonata-project/doctrine-orm-admin-bundle": "^4.0",
         "symfony/form": "^7.3|^8.0",
         "symfony/framework-bundle": "^7.3|^8.0",
         "symfony/security-core": "^7.3|^8.0",
+        "symfony/string": "^7.3|^8.0",
         "symfony/translation": "^7.3|^8.0",
         "symfony/validator": "^7.3|^8.0"
     },

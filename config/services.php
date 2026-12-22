@@ -12,6 +12,10 @@ return static function (ContainerConfigurator $container): void {
             ->autoconfigure()
     ;
 
+    $services->load('Hgabka\\TaxonomyBundle\\', '../src/')
+        ->exclude('../src/{Entity,Exception,Taxonomy,HgabkaTaxonomyBundle.php}')
+    ;
+
     $services->set(TaxonomyRegistry::class)
         ->args([param('hgabka_taxonomy.taxonomies')])
         ->public()
