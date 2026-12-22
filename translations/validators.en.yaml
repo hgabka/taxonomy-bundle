@@ -10,3 +10,4 @@ hg_taxonomy:
         title_required: 'The title is needed in at least one language.'
         slug_taken: '{{ slug }} is the slug of another term of this taxonomy in this language.'
         slug_format: 'The slug is lower case letters and digits with dashes between them (e.g. beauty-care).'
+        title_invalid: 'The title needs a letter or a digit, and at most {{ length }} characters.'

@@ -1,8 +1,8 @@
 hg_taxonomy:
     group: 'Taxonómiák'
     admin:
-        term: 'Termin'
-        empty: 'Ebben a taxonómiában (%taxonomy%) még nincs termin, és nincs jogod az elsőt létrehozni.'
+        term: 'Elem'
+        empty: 'Ebben a taxonómiában (%taxonomy%) még nincs elem, és nincs jogod az elsőt létrehozni.'
     label:
         taxonomy: 'Taxonómia'
         title: 'Cím'
@@ -12,9 +12,10 @@ hg_taxonomy:
         online: 'Elérhető'
     term:
         offline: offline
-        entity: 'termin'
-        sub_entity: 'alá tartozó termin'
+        entity: 'elem'
+        sub_entity: 'alá tartozó elem'
     form:
-        empty: 'Ebben a taxonómiában még nincs termin.'
+        empty_create: 'Ebben a taxonómiában még nincs elem: írj be egy címet, és létrejön.'
+        empty: 'Ebben a taxonómiában még nincs elem.'
     help:
         slug: 'Üresen hagyva a címből generálódik, és később nem változik, ha a cím módosul.'

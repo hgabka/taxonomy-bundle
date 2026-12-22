@@ -3,6 +3,12 @@
 namespace Hgabka\TaxonomyBundle\Tests\Form;
 
 use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
+use Sonata\AdminBundle\Security\Handler\SecurityHandlerInterface;
+use Hgabka\TaxonomyBundle\Tests\Support\RoleChecker;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
+use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
+use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Form\TermFieldFormHelper;
 use Hgabka\TaxonomyBundle\Form\Type\TermType;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
@@ -21,16 +27,25 @@ use Symfony\Component\Translation\IdentityTranslator;
 
 class TermFieldFormHelperTest extends OrmTestCase
 {
-    private function helper(): TermFieldFormHelper
+    /**
+     * @param list<string> $roles    the roles of the user
+     * @param bool         $mayCreate does the admin of the terms let the user create
+     */
+    private function helper(array $roles = [], bool $mayCreate = true): TermFieldFormHelper
     {
-        return new TermFieldFormHelper($this->fields);
+        $security = $this->createStub(SecurityHandlerInterface::class);
+        $security->method('isGranted')->willReturn($mayCreate);
+        $admin = new TermAdmin();
+        $admin->setSecurityHandler($security);
+
+        return new TermFieldFormHelper($this->fields, $this->taxonomies, new TaxonomyAccess(new RoleChecker($roles), $this->taxonomies), $admin);
     }
 
     public function testASingleFieldIsOneTermOfItsTaxonomy(): void
     {
         $options = $this->helper()->options(Post::class, 'mainCategory');
 
-        self::assertSame(['taxonomy' => 'categories', 'multiple' => false, 'max' => null, 'only_leaves' => false, 'required' => false], $options);
+        self::assertSame(['taxonomy' => 'categories', 'multiple' => false, 'max' => null, 'only_leaves' => false, 'allow_create' => false, 'required' => false], $options);
     }
 
     public function testAFieldOfManyTermsHasItsLimit(): void
@@ -74,7 +89,7 @@ class TermFieldFormHelperTest extends OrmTestCase
         $contractor->method('getDefaultOptions')->willReturn([]);
         $builder = Forms::createFormFactoryBuilder()
             ->addExtension(new DoctrineOrmExtension($this->registry))
-            ->addType(new TermType($this->taxonomies, new IdentityTranslator()))
+            ->addType(new TermType($this->taxonomies, new IdentityTranslator(), $this->creator))
             // the Sonata admin has a form extension that knows the option the form mapper adds
             ->addTypeExtension(new class extends AbstractTypeExtension {
                 public static function getExtendedTypes(): iterable
@@ -101,5 +116,41 @@ class TermFieldFormHelperTest extends OrmTestCase
         self::assertSame('tags', $config->getOption('taxonomy'));
         self::assertTrue($config->getOption('multiple'));
         self::assertSame(3, $config->getOption('max'));
+    }
+
+    public function testNewTermsAreAllowedWhereTheFieldSaysSo(): void
+    {
+        $helper = $this->helper();
+
+        self::assertTrue($helper->options(Post::class, 'topics')['allow_create'], 'the field says yes');
+        self::assertFalse($helper->options(Post::class, 'mainCategory')['allow_create'], 'the field says nothing, the taxonomy says no');
+    }
+
+    public function testNewTermsAreAllowedWhereTheTaxonomySaysSo(): void
+    {
+        $this->taxonomies = new TaxonomyRegistry(['tags' => ['allow_create' => true], 'categories' => ['max_depth' => null, 'allow_create' => true], 'sections' => ['max_depth' => 2]]);
+        $this->fields = new TermFieldMetadataProvider($this->registry, $this->taxonomies);
+        $helper = $this->helper();
+
+        self::assertTrue($helper->options(Post::class, 'mainCategory')['allow_create']);
+    }
+
+    public function testTheUserNeedsTheCreateRightOfTheAdminOfTheTerms(): void
+    {
+        self::assertFalse($this->helper([], false)->options(Post::class, 'topics')['allow_create']);
+    }
+
+    public function testTheUserNeedsTheRoleOfTheTaxonomy(): void
+    {
+        $this->taxonomies = new TaxonomyRegistry(['tags' => ['role' => 'ROLE_TAGS'], 'categories' => ['max_depth' => null], 'sections' => ['max_depth' => 2]]);
+        $this->fields = new TermFieldMetadataProvider($this->registry, $this->taxonomies);
+
+        self::assertFalse($this->helper([])->options(Post::class, 'topics')['allow_create']);
+        self::assertTrue($this->helper(['ROLE_TAGS'])->options(Post::class, 'topics')['allow_create']);
+    }
+
+    public function testWhatIsGivenOverridesTheNewTermsToo(): void
+    {
+        self::assertFalse($this->helper()->options(Post::class, 'topics', ['allow_create' => false])['allow_create']);
     }
 }

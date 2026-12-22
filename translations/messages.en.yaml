@@ -15,6 +15,7 @@ hg_taxonomy:
         entity: 'term'
         sub_entity: 'subterm'
     form:
+        empty_create: 'There are no terms in this taxonomy yet: type a title and it is created.'
         empty: 'There are no terms in this taxonomy yet.'
     help:
         slug: 'Left empty it is made from the title, and it does not change when the title does.'

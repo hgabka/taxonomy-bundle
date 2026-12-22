@@ -2,12 +2,20 @@
 
 namespace Hgabka\TaxonomyBundle\Form\Type;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityRepository;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Form\TypedTitles;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\TaxonomyBundle\Taxonomy\TermCreator;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Exception\InvalidConfigurationException;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\Options;
@@ -24,9 +32,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TermType extends AbstractType
 {
+    /** the start of the value of a term in a field that allows new terms: "t:12" */
+    public const string VALUE_PREFIX = 't:';
+
     public function __construct(
         private readonly TaxonomyRegistry $taxonomies,
         private readonly TranslatorInterface $translator,
+        private readonly TermCreator $creator,
     ) {
     }
 
@@ -36,6 +48,7 @@ class TermType extends AbstractType
             'class' => Term::class,
             'max' => null,
             'only_leaves' => false,
+            'allow_create' => false,
             'query_builder' => static fn (Options $options): callable => static fn (EntityRepository $repository) => $repository->createQueryBuilder('t')
                 ->where('t.taxonomy = :taxonomy')
                 ->andWhere('t.parent IS NOT NULL')
@@ -46,10 +59,16 @@ class TermType extends AbstractType
             'choice_translation_domain' => false,
         ]);
 
+        // with new terms allowed the value of a term is "t:<id>", so that a title that is typed in (any text, a number too)
+        // can never be taken for a term. The values are not the plain ids then, so the loader of the ids is not used.
+        $resolver->addNormalizer('choice_value', static fn (Options $options, mixed $value): mixed => $options['allow_create'] ? static fn (?Term $term): string => null === $term ? '' : self::VALUE_PREFIX . $term->getId() : $value);
+        $resolver->addNormalizer('id_reader', static fn (Options $options, mixed $reader): mixed => $options['allow_create'] ? null : $reader);
+
         $resolver->setRequired('taxonomy');
         $resolver->setAllowedTypes('taxonomy', 'string');
         $resolver->setAllowedTypes('max', ['null', 'int']);
         $resolver->setAllowedTypes('only_leaves', 'bool');
+        $resolver->setAllowedTypes('allow_create', 'bool');
         $resolver->setAllowedValues('max', static fn (?int $max): bool => null === $max || $max >= 1);
 
         // an unknown taxonomy stops here, with the known ones
@@ -63,16 +82,87 @@ class TermType extends AbstractType
         });
     }
 
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        if (!$options['allow_create']) {
+            return;
+        }
+
+        // what the editor typed in as new, from the submitted values to the end of the submit
+        $typed = new TypedTitles();
+        $multiple = (bool) $options['multiple'];
+        $taxonomy = (string) $options['taxonomy'];
+
+        // the values of the terms stay, the rest is a title: the choice list would refuse it
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) use ($typed, $multiple): void {
+            $data = $event->getData();
+            $values = is_array($data) ? $data : (null === $data ? [] : [$data]);
+
+            $kept = [];
+            $titles = [];
+            foreach ($values as $value) {
+                $value = is_scalar($value) ? trim((string) $value) : '';
+                if ('' === $value) {
+                    continue;
+                }
+
+                if (1 === preg_match('/^' . preg_quote(self::VALUE_PREFIX, '/') . '\d+$/', $value)) {
+                    $kept[] = $value;
+                } else {
+                    $titles[] = $value;
+                }
+            }
+
+            $typed->put($titles);
+            $event->setData($multiple ? $kept : ($kept[0] ?? null));
+        }, 100);
+
+        // the new terms join the chosen ones (before the collection is merged into the one of the entity)
+        $builder->addEventListener(FormEvents::SUBMIT, function (FormEvent $event) use ($typed, $multiple, $taxonomy): void {
+            $titles = $typed->take();
+            if ([] === $titles) {
+                return;
+            }
+
+            $valid = array_values(array_filter($titles, fn (string $title): bool => $this->creator->isTitle($title)));
+            if (count($valid) < count($titles)) {
+                $event->getForm()->addError(new FormError($this->translator->trans('hg_taxonomy.validation.title_invalid', ['{{ length }}' => (string) TermCreator::TITLE_LENGTH], 'validators')));
+            }
+
+            $terms = $this->creator->resolve($taxonomy, $valid);
+            if ([] === $terms) {
+                return;
+            }
+
+            if ($multiple) {
+                $data = $event->getData();
+                $chosen = $data instanceof Collection ? $data : new ArrayCollection(is_array($data) ? $data : []);
+                foreach ($terms as $term) {
+                    if (!$chosen->contains($term)) {
+                        $chosen->add($term);
+                    }
+                }
+                $event->setData($chosen);
+            } else {
+                $event->setData($terms[0]);
+            }
+        }, 100);
+    }
+
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
         $attributes = ['data-sonata-select2-allow-clear' => $options['required'] ? 'false' : 'true'];
+        if ($options['allow_create']) {
+            // the Select2 of the Sonata admin lets a new title be typed in
+            $attributes['data-sonata-select2-allow-tags'] = 'true';
+        }
         if (null !== $options['max']) {
             $attributes['data-sonata-select2-maximumSelectionLength'] = (string) $options['max'];
         }
         $view->vars['attr'] = array_replace($view->vars['attr'], $attributes);
 
         if (!isset($options['help']) && [] === $view->vars['choices']) {
-            $view->vars['help'] = $this->translator->trans('hg_taxonomy.form.empty', [], 'messages');
+            $view->vars['help'] = $this->translator->trans($options['allow_create'] ? 'hg_taxonomy.form.empty_create' : 'hg_taxonomy.form.empty', [], 'messages');
             $view->vars['help_translation_domain'] = false;
         }
     }

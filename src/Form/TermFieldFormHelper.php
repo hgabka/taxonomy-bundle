@@ -2,9 +2,13 @@
 
 namespace Hgabka\TaxonomyBundle\Form;
 
+use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Form\Type\TermType;
+use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Sonata\AdminBundle\Form\FormMapper;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Adds the field of an entity that holds terms to the form of a Sonata admin: the taxonomy, whether it holds one term or
@@ -17,12 +21,20 @@ use Sonata\AdminBundle\Form\FormMapper;
  */
 final readonly class TermFieldFormHelper
 {
-    public function __construct(private TermFieldMetadataProvider $fields)
-    {
+    public function __construct(
+        private TermFieldMetadataProvider $fields,
+        private TaxonomyRegistry $taxonomies,
+        private TaxonomyAccess $access,
+        #[Autowire(service: 'hg_taxonomy.admin.term')]
+        private TermAdmin $termAdmin,
+    ) {
     }
 
     /**
      * The options of the TermType for the field of the entity; what is given overrides them.
+     *
+     * New terms may be typed into the field when the field (or else its taxonomy) allows it, and the user may create terms
+     * (the create right of the admin of the terms) and work with the taxonomy (its role).
      *
      * @param class-string         $class     the entity
      * @param array<string, mixed> $overrides
@@ -33,11 +45,14 @@ final readonly class TermFieldFormHelper
     {
         $descriptor = $this->fields->getField($class, $field);
 
+        $taxonomy = $this->taxonomies->get($descriptor->taxonomy);
+
         return array_replace([
             'taxonomy' => $descriptor->taxonomy,
             'multiple' => $descriptor->multiple,
             'max' => $descriptor->max,
             'only_leaves' => $descriptor->onlyLeaves,
+            'allow_create' => $descriptor->isAllowCreate($taxonomy) && $this->access->canAccess($descriptor->taxonomy) && $this->termAdmin->hasAccess('create'),
             // whether the field has to be filled is for the entity (its validation) to say
             'required' => false,
         ], $overrides);

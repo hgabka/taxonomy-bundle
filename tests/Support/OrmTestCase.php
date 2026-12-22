@@ -19,8 +19,14 @@ use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\TaxonomyBundle\Taxonomy\TermCreator;
+use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use Metadata\MetadataFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * A test on a real database: SQLite in memory, the schema made from the entities of the bundle, with the listeners of
@@ -39,6 +45,10 @@ abstract class OrmTestCase extends TestCase
     protected TermFieldMetadataProvider $fields;
 
     protected ManagerRegistry $registry;
+
+    protected TermCreator $creator;
+
+    protected RequestStack $requests;
 
     protected function setUp(): void
     {
@@ -72,6 +82,11 @@ abstract class OrmTestCase extends TestCase
         $this->terms = new TermRepository($this->em, $this->taxonomies);
         $this->fields = new TermFieldMetadataProvider($registry, $this->taxonomies);
         $this->slugger = new TermSlugger($this->em, $this->terms);
+        $this->requests = new RequestStack();
+        $request = new Request();
+        $request->setLocale('hu');
+        $this->requests->push($request);
+        $this->creator = new TermCreator($this->terms, $this->slugger, $this->em, new HgabkaUtils(new Container(new ParameterBag(['requiredlocales' => 'hu|en']))), $this->requests);
         // like in a project: the slugs are made when the terms are saved
         $events->addEventListener([Events::preFlush], new TermSlugListener($this->slugger));
         $events->addEventListener([Events::postLoad], new TermDefinitionListener($this->taxonomies));
