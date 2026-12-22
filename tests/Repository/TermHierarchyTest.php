@@ -95,12 +95,13 @@ class TermHierarchyTest extends OrmTestCase
         $a = $this->term('categories', ['hu' => 'A']);
         $b = $this->term('categories', ['hu' => 'B']);
         $this->em->refresh($a);
+        $id = $a->getId();
 
         $this->terms->delete($a);
 
         self::assertSame(['B'], array_map(static fn (Term $t): ?string => $t->getTitle('hu'), $this->terms->findByTaxonomy('categories', null, false)));
         self::assertTrue($this->terms->verify());
-        self::assertNull($this->em->find(Term::class, $a->getId()));
+        self::assertNull($this->em->find(Term::class, $id));
         unset($b);
     }
 
@@ -124,6 +125,22 @@ class TermHierarchyTest extends OrmTestCase
 
         self::assertSame(['Parfüm'], array_map(static fn (Term $t): ?string => $t->getTitle('hu'), $this->terms->findByTaxonomy('categories', null, false)));
         self::assertNotNull($this->em->find(Term::class, $category->getId()));
+        self::assertTrue($this->terms->verify());
+    }
+
+    public function testLiftingTheChildrenLeavesTheTermAloneInTheTree(): void
+    {
+        $parfum = $this->term('categories', ['hu' => 'Parfüm']);
+        $noi = $this->term('categories', ['hu' => 'Női'], $parfum);
+        $this->term('categories', ['hu' => 'Virágos'], $noi);
+        $this->em->refresh($parfum);
+        $this->em->refresh($noi);
+
+        $this->terms->liftChildren($noi);
+
+        self::assertSame(1, ($noi->getRight() ?? 0) - ($noi->getLeft() ?? 0), 'the term is a leaf now');
+        self::assertSame(0, $this->terms->getSubtreeHeight($noi));
+        self::assertEquals(['Parfüm' => 1, 'Női' => 2, 'Virágos' => 2], array_column(array_map(static fn (Term $t): array => [$t->getTitle('hu'), $t->getLevel()], $this->terms->findByTaxonomy('categories', null, false)), 1, 0));
         self::assertTrue($this->terms->verify());
     }
 }

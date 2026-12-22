@@ -130,7 +130,7 @@ A jogosultságot az admin szokásos Sonata szerepei adják (`ROLE_HG_TAXONOMY_AD
 
 Validáció: legalább egy nyelven cím kell (`#[TermTitled]`), a slug kisbetű, szám és kötőjel (`^[a-z0-9]+(-[a-z0-9]+)*$`), és taxonómián és nyelven belül egyedi (`#[UniqueTermSlug]`, a hiba az adott nyelv slug mezőjén jelenik meg). Üres slugot a `TermSlugListener` generál mentéskor.
 
-**Törlés:** a törölt termin gyerekei nem vesznek el, a törölt termin helyére kerülnek (`removeFromTree`); a fordításai az adatbázis kulcs `ON DELETE CASCADE`-jével mennek.
+**Törlés:** a törölt termin gyerekei nem vesznek el: a Sonata admin az entitás-kezelővel töröl, és a szülő oszlop adatbázis-kulcsa a teljes részfát elvinné, ezért a `TermController::preDelete()` előbb a `TermRepository::liftChildren()`-nel a törölt termin helyére (a szülője alá) emeli a gyerekeket. A fordítások az adatbázis kulcs `ON DELETE CASCADE`-jével mennek.
 
 A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
 

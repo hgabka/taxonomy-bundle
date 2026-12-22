@@ -76,6 +76,19 @@ class TermController extends NestedTreeCRUDController
         return parent::reorderAction($request);
     }
 
+    /**
+     * The admin deletes a term with its entity manager, and the key of the parent column would take the whole subtree
+     * with it: the children go up to the place of the term first.
+     */
+    protected function preDelete(Request $request, object $object): ?Response
+    {
+        if ($object instanceof Term && !$object->isRoot()) {
+            $this->terms->liftChildren($object);
+        }
+
+        return parent::preDelete($request, $object);
+    }
+
     private function openTaxonomy(Request $request): Response
     {
         $this->admin->checkAccess('list');

@@ -11,7 +11,6 @@ use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\UtilsBundle\Entity\NestedTreeEntityInterface;
 use Hgabka\UtilsBundle\Repository\NestedTreeRepository;
-use Throwable;
 
 use function sprintf;
 
@@ -270,23 +269,40 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
     }
 
     /**
+     * Lifts the children of a term into its place: under the parent of the term (the nested tree listener puts a moved
+     * node among the first children of its new parent, the editor can put them in the order they want).
+     * What is deleted with a term would be its whole subtree (the key of the parent column cascades), so a term that is
+     * deleted gets its children out first. The tree is moved by the entities, the way the nested tree listener has
+     * it, and the term is read again for the numbers it has now.
+     */
+    public function liftChildren(Term $term): void
+    {
+        $parent = $term->getParent();
+        if (null === $parent || $term->getChildren()->isEmpty()) {
+            return;
+        }
+
+        $em = $this->getEntityManager();
+        foreach ($term->getChildren()->toArray() as $child) {
+            $child->setParent($parent);
+        }
+        $em->flush();
+        // the numbers of the tree changed: the term has to know its new ones before it is removed
+        $em->refresh($term);
+    }
+
+    /**
      * Deletes a term, its children go up to the place of the term (the terms of a subtree are not lost with it).
      */
     public function delete(NestedTreeEntityInterface $object): void
     {
-        $em = $this->getEntityManager();
-        $em->beginTransaction();
-
-        try {
-            $this->removeFromTree($object);
-            // the tree was changed with queries, what the entity manager has is not true any more
-            $em->clear();
-            $em->commit();
-        } catch (Throwable $exception) {
-            $em->rollback();
-
-            throw $exception;
+        if ($object instanceof Term) {
+            $this->liftChildren($object);
         }
+
+        $em = $this->getEntityManager();
+        $em->remove($object);
+        $em->flush();
     }
 
     /**
