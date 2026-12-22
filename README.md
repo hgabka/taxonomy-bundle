@@ -96,6 +96,8 @@ A termek szerkesztője egy Sonata admin (`TermAdmin`), fa nézettel az utils-bun
 
 A jogosultságot az admin szokásos Sonata szerepei adják (`ROLE_HG_TAXONOMY_ADMIN_TERM_LIST`, `_EDIT`, `_CREATE`, `_DELETE`, `_ALL`, a `ROLE_SUPER_ADMIN`-t a Sonata kezeli): ezek döntik el, hogy valaki szerkeszthet-e, létrehozhat-e termeket. A taxonómia `role` kulcsa egy *további* feltétel: ha a taxonómiának van `role`-ja, a felhasználónak azzal is rendelkeznie kell ahhoz, hogy a taxonómiát lássa a menüben és szerkessze (így valaki szerkesztheti a `blog` taxonómiát, a `categories`-t nem). A `ROLE_SUPER_ADMIN` mindent szabad. A feltételt a `TermAccessListener` tartja minden akciónál (az érintett termek, a szülő, az átmozgatottak és a `taxonomy` paraméter taxonómiája alapján), a menü a `TaxonomyAccess::accessible()`-t használja.
 
+**Menü és dashboard:** az oldalsó Sonata menüben a `hg_taxonomy.group` csoportba az `AdminMenuListener` a felhasználó taxonómiáit teszi (az admin `list` joga és a taxonómia `role`-ja szerint szűrve, a taxonómia ikonjával és nevével, az aktuális taxonómia kiemelve), a csoport eredeti, taxonómia nélküli eleme helyett. A dashboard kártya gombjai is a taxonómiák (a `TermAdmin::configureDashboardActions()`), az alap "új" és "lista" gomb nélkül. A csoport címe a `hg_taxonomy.group` fordítási kulcs.
+
 A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
 
 ## Fejlesztés

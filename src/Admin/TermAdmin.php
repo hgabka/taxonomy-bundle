@@ -4,6 +4,7 @@ namespace Hgabka\TaxonomyBundle\Admin;
 
 use Hgabka\TaxonomyBundle\Controller\TermController;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
 use Hgabka\UtilsBundle\Admin\NestedTreeAdmin;
 use LogicException;
 use Override;
@@ -11,6 +12,7 @@ use Sonata\AdminBundle\Form\FormMapper;
 use Sonata\AdminBundle\Route\RouteCollectionInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * The tree editor of the terms of a taxonomy: the taxonomies are in the menu of the admin, the page of one opens on the
@@ -24,12 +26,20 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
     'manager_type' => 'orm',
     'group' => 'hg_taxonomy.group',
     'label' => 'hg_taxonomy.admin.term',
-    'show_in_dashboard' => false,
+    'icon' => '<i class="fa fa-sitemap"></i>',
     'label_translator_strategy' => 'sonata.admin.label.strategy.underscore',
     'translation_domain' => 'messages',
 ])]
 class TermAdmin extends NestedTreeAdmin
 {
+    private ?TaxonomyAccess $taxonomyAccess = null;
+
+    #[Required]
+    public function setTaxonomyAccess(TaxonomyAccess $taxonomyAccess): void
+    {
+        $this->taxonomyAccess = $taxonomyAccess;
+    }
+
     #[Override]
     public function toString(object $object): string
     {
@@ -66,6 +76,34 @@ class TermAdmin extends NestedTreeAdmin
         if ($parent instanceof Term) {
             $object->setParent($parent);
         }
+    }
+
+    /**
+     * The dashboard card leads to the taxonomies the user may work with, one button for each (the usual "new" and "list"
+     * buttons would lead to no taxonomy).
+     *
+     * @param array<string, array<string, mixed>> $actions
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    #[Override]
+    protected function configureDashboardActions(array $actions): array
+    {
+        $actions = [];
+        if (null === $this->taxonomyAccess || !$this->hasAccess('list')) {
+            return $actions;
+        }
+
+        foreach ($this->taxonomyAccess->accessible() as $code => $taxonomy) {
+            $actions[$code] = [
+                'label' => $taxonomy->getName(),
+                'translation_domain' => 'messages',
+                'url' => $this->generateUrl('list', ['taxonomy' => $code]),
+                'icon' => $taxonomy->getIcon(),
+            ];
+        }
+
+        return $actions;
     }
 
     #[Override]
