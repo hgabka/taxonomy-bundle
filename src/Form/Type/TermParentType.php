@@ -3,12 +3,18 @@
 namespace Hgabka\TaxonomyBundle\Form\Type;
 
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use InvalidArgumentException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\OptionsResolver\Exception\AccessException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,6 +32,10 @@ class TermParentType extends AbstractType
     ) {
     }
 
+    /**
+     * @throws AccessException
+     * @throws UndefinedOptionsException
+     */
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -53,6 +63,8 @@ class TermParentType extends AbstractType
     /**
      * The root is the first line, "the top level", and the terms are below it: a term is indented by its level, so a
      * top level term is one step in from the root.
+     *
+     * @throws InvalidArgumentException
      */
     private function label(Term $term): string
     {
@@ -65,6 +77,10 @@ class TermParentType extends AbstractType
 
     /**
      * @param EntityRepository<Term> $repository
+     *
+     * @throws UnknownTaxonomyException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      */
     private function queryBuilder(EntityRepository $repository, Term $term): QueryBuilder
     {

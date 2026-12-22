@@ -2,6 +2,7 @@
 
 namespace Hgabka\TaxonomyBundle\Security;
 
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -25,6 +26,8 @@ final readonly class TaxonomyAccess
     /**
      * May the user work with the terms of the taxonomy (see them in the menu, edit them)? An unknown taxonomy is
      * nobody's.
+     *
+     * @throws UnknownTaxonomyException
      */
     public function canAccess(string $taxonomy): bool
     {
@@ -39,6 +42,8 @@ final readonly class TaxonomyAccess
 
     /**
      * The taxonomies the user may work with, in the order of the configuration (for the menu).
+     *
+     * @throws UnknownTaxonomyException
      *
      * @return array<string, TaxonomyDefinition>
      */

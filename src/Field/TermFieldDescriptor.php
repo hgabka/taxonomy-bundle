@@ -4,6 +4,7 @@ namespace Hgabka\TaxonomyBundle\Field;
 
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
+use InvalidArgumentException;
 
 /**
  * A field of an entity that holds terms: what the form, the editors, the lists and the API need to know about it.
@@ -47,6 +48,9 @@ final readonly class TermFieldDescriptor
         return $this->allowCreate ?? $taxonomy->isAllowCreate();
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function toConstraint(): TermField
     {
         return new TermField($this->taxonomy, $this->max, $this->allowCreate, $this->onlyLeaves);

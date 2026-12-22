@@ -3,6 +3,7 @@
 namespace Hgabka\TaxonomyBundle\Field;
 
 use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
+use InvalidArgumentException;
 use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
 
 /**
@@ -22,6 +23,9 @@ final readonly class TermFieldCacheWarmer implements CacheWarmerInterface
     }
 
     /**
+     * @throws InvalidTermFieldException
+     * @throws InvalidArgumentException
+     *
      * @return list<string>
      */
     public function warmUp(string $cacheDir, ?string $buildDir = null): array

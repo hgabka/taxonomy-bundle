@@ -31,6 +31,8 @@ final class TermAssigner
     /**
      * The terms the entity has in the field, in the order of the tree.
      *
+     * @throws InvalidArgumentException
+     *
      * @return list<Term>
      */
     public function get(object $target, string $field): array
@@ -64,6 +66,8 @@ final class TermAssigner
      * changes are persisted, not flushed.
      *
      * @param iterable<Term> $terms
+     *
+     * @throws InvalidArgumentException
      */
     public function assign(object $target, string $field, iterable $terms): void
     {
@@ -87,6 +91,8 @@ final class TermAssigner
 
     /**
      * Takes all the terms off an entity (when it is deleted): at once, with a query.
+     *
+     * @throws InvalidArgumentException
      */
     public function removeAll(object $target): int
     {
@@ -108,6 +114,8 @@ final class TermAssigner
      * Takes all the terms off the entity of a class and an id (an entity that was deleted: only its id is left).
      *
      * @param class-string $class
+     *
+     * @throws InvalidArgumentException
      */
     public function removeAllOf(string $class, string $id): int
     {
@@ -120,6 +128,8 @@ final class TermAssigner
 
     /**
      * The class and the id (as text) of an entity, the id is null for an entity that is not saved.
+     *
+     * @throws InvalidArgumentException
      *
      * @return array{class-string, null|string}
      */
@@ -139,6 +149,8 @@ final class TermAssigner
     /**
      * Gives the terms that were set on entities that were not saved yet, now that they have ids. Persisted, not flushed.
      * Returns how many entities got their terms.
+     *
+     * @throws InvalidArgumentException
      */
     public function applyPending(): int
     {
@@ -161,6 +173,8 @@ final class TermAssigner
     /**
      * @param class-string $class
      * @param list<Term>   $wanted
+     *
+     * @throws InvalidArgumentException
      */
     private function sync(string $class, string $id, string $field, array $wanted): void
     {
@@ -186,6 +200,8 @@ final class TermAssigner
 
     /**
      * The id of the entity as text, null for an entity that is not saved.
+     *
+     * @throws InvalidArgumentException
      */
     private function targetId(object $target): ?string
     {
@@ -217,6 +233,9 @@ final class TermAssigner
         return $target instanceof Proxy ? (get_parent_class($target) ?: $target::class) : $target::class;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     private function em(): EntityManagerInterface
     {
         $em = $this->doctrine->getManagerForClass(TermAssignment::class);

@@ -3,10 +3,13 @@
 namespace Hgabka\TaxonomyBundle\Form;
 
 use Hgabka\TaxonomyBundle\Admin\TermAdmin;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Form\Type\TermType;
 use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use InvalidArgumentException;
 use Sonata\AdminBundle\Form\FormMapper;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -39,6 +42,10 @@ final readonly class TermFieldFormHelper
      * @param class-string         $class     the entity
      * @param array<string, mixed> $overrides
      *
+     * @throws InvalidTermFieldException
+     * @throws UnknownTaxonomyException
+     * @throws InvalidArgumentException
+     *
      * @return array<string, mixed>
      */
     public function options(string $class, string $field, array $overrides = []): array
@@ -63,6 +70,10 @@ final readonly class TermFieldFormHelper
      *
      * @param FormMapper<object>   $form
      * @param array<string, mixed> $options options that are given besides the ones of the field, or instead of them
+     *
+     * @throws InvalidTermFieldException
+     * @throws UnknownTaxonomyException
+     * @throws InvalidArgumentException
      *
      * @return FormMapper<object>
      */

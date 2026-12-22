@@ -8,6 +8,7 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermAssignment;
 use Hgabka\TaxonomyBundle\Field\TermFieldDescriptor;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
+use InvalidArgumentException;
 
 /**
  * Where the terms are used: the fields of the entities of the project that hold terms of the taxonomy (the #[TermField]
@@ -24,6 +25,8 @@ final readonly class TermUsageCounter
     /**
      * The fields the term is used in, with the number of entities that have it in the field (the ones it is not used in
      * are not listed).
+     *
+     * @throws InvalidArgumentException
      *
      * @return list<TermUsage>
      */
@@ -46,6 +49,8 @@ final readonly class TermUsageCounter
 
     /**
      * How many places the term is used in (the sum of the usages).
+     *
+     * @throws InvalidArgumentException
      */
     public function count(Term $term): int
     {
@@ -55,6 +60,8 @@ final readonly class TermUsageCounter
     /**
      * The uses of all the terms of a taxonomy: term id => the number of places it is used in; only the used terms are
      * there. A few queries for the whole taxonomy (for the tree).
+     *
+     * @throws InvalidArgumentException
      *
      * @return array<int, int>
      */
@@ -71,6 +78,8 @@ final readonly class TermUsageCounter
     }
 
     /**
+     * @throws InvalidArgumentException
+     *
      * @return list<TermFieldDescriptor>
      */
     private function descriptors(string $taxonomy): array

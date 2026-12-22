@@ -2,7 +2,9 @@
 
 namespace Hgabka\TaxonomyBundle\Usage;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermAssignment;
@@ -34,6 +36,8 @@ final readonly class TermMerger
     /**
      * Why the term cannot be merged into the other one, null if it can: not into itself, not the hidden root, only into
      * a term of the same taxonomy, and not into one with children where a field takes the leaves only.
+     *
+     * @throws InvalidArgumentException
      */
     public function violation(Term $from, Term $to): ?string
     {
@@ -65,7 +69,9 @@ final readonly class TermMerger
     /**
      * Moves the uses of the term to the other one and deletes the term. Returns how many places were moved.
      *
-     * @throws InvalidArgumentException when the merge is not allowed (see violation())
+     * @throws InvalidArgumentException           when the merge is not allowed (see violation())
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
      */
     public function merge(Term $from, Term $to): int
     {
@@ -108,6 +114,9 @@ final readonly class TermMerger
      * other one only).
      *
      * @param class-string $class
+     *
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
      */
     private function moveAssignments(EntityManagerInterface $em, string $class, string $field, Term $from, Term $to): int
     {
@@ -142,6 +151,9 @@ final readonly class TermMerger
 
     /**
      * @param class-string $class
+     *
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
      */
     private function moveInCollections(EntityManagerInterface $em, string $class, string $field, Term $from, Term $to): int
     {

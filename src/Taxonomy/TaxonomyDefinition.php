@@ -27,6 +27,8 @@ final readonly class TaxonomyDefinition
      * @param bool        $allowCreate the default of the fields: may the editor create a new term on the fly
      * @param null|string $icon        CSS classes of the icon; empty: by the depth (a tag or a sitemap)
      * @param null|string $role        a role the user needs besides the roles of the admin to work with the terms; empty: none
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(
         private string $code,
@@ -49,6 +51,8 @@ final readonly class TaxonomyDefinition
 
     /**
      * @param array<string, mixed> $config an item of hgabka_taxonomy.taxonomies
+     *
+     * @throws InvalidArgumentException
      */
     public static function fromConfig(string $code, array $config): self
     {

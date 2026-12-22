@@ -2,11 +2,16 @@
 
 namespace Hgabka\TaxonomyBundle\Taxonomy;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
+use RuntimeException;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -42,6 +47,12 @@ final readonly class TermCreator
      * The terms of the titles, in the order of the titles, each once: the one that is there already, or a new one.
      *
      * @param list<string> $titles
+     *
+     * @throws UnknownTaxonomyException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ParameterNotFoundException
+     * @throws RuntimeException
      *
      * @return list<Term>
      */
@@ -87,6 +98,8 @@ final readonly class TermCreator
 
     /**
      * The language of the title of a new term.
+     *
+     * @throws ParameterNotFoundException
      */
     public function locale(): string
     {

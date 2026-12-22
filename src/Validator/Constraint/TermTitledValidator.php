@@ -10,6 +10,10 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
 
 class TermTitledValidator extends ConstraintValidator
 {
+    /**
+     * @throws UnexpectedTypeException
+     * @throws UnexpectedValueException
+     */
     public function validate(mixed $value, Constraint $constraint): void
     {
         if (!$constraint instanceof TermTitled) {

@@ -4,6 +4,8 @@ namespace Hgabka\TaxonomyBundle;
 
 use Hgabka\TaxonomyBundle\EventListener\PageTermsApiListener;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
+use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -16,6 +18,10 @@ class HgabkaTaxonomyBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'hgabka_taxonomy';
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
+     */
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()

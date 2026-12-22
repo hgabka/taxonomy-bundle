@@ -6,9 +6,11 @@ use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
+use InvalidArgumentException;
 use Sonata\AdminBundle\Event\ConfigureMenuEvent;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -32,6 +34,10 @@ final readonly class AdminMenuListener
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws BadRequestException
+     */
     public function addMenuItems(ConfigureMenuEvent $event): void
     {
         if (!$this->admin->hasAccess('list')) {
@@ -62,6 +68,8 @@ final readonly class AdminMenuListener
 
     /**
      * The taxonomy the page is on: the admin of the terms, with the code of a taxonomy or the id of a term.
+     *
+     * @throws BadRequestException
      */
     private function activeTaxonomy(): ?string
     {

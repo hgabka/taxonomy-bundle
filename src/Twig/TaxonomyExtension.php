@@ -2,11 +2,16 @@
 
 namespace Hgabka\TaxonomyBundle\Twig;
 
+use Doctrine\ORM\Mapping\MappingException;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\Query\TermQueryHelper;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Taxonomy\TermResolver;
 use Hgabka\TaxonomyBundle\Taxonomy\TermScope;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -40,6 +45,9 @@ final class TaxonomyExtension extends AbstractExtension
     /**
      * The terms the entity has in the field.
      *
+     * @throws InvalidArgumentException
+     * @throws InvalidTermFieldException
+     *
      * @return list<Term>
      */
     public function termsOf(object $entity, string $field, ?string $locale = null): array
@@ -49,6 +57,9 @@ final class TaxonomyExtension extends AbstractExtension
 
     /**
      * The terms the entity has in the field, and the terms above them.
+     *
+     * @throws InvalidArgumentException
+     * @throws InvalidTermFieldException
      *
      * @return list<Term>
      */
@@ -81,6 +92,12 @@ final class TaxonomyExtension extends AbstractExtension
      * How many entities of the class belong to the term ("subtree": with its subterms, "exact": only it).
      *
      * @param class-string $class
+     *
+     * @throws InvalidArgumentException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws InvalidTermFieldException
+     * @throws MappingException
      */
     public function count(Term $term, string $class, string $field, string $scope = 'subtree'): int
     {

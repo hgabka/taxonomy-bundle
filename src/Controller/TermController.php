@@ -2,7 +2,13 @@
 
 namespace Hgabka\TaxonomyBundle\Controller;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\ORMInvalidArgumentException;
 use Doctrine\Persistence\ManagerRegistry;
+use Exception;
 use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
@@ -15,11 +21,19 @@ use Hgabka\TaxonomyBundle\Usage\TermUsage;
 use Hgabka\TaxonomyBundle\Usage\TermUsageCounter;
 use Hgabka\UtilsBundle\Controller\NestedTreeCRUDController;
 use Hgabka\UtilsBundle\Helper\RequestHelper;
+use InvalidArgumentException;
+use LogicException;
+use RuntimeException;
+use Sonata\AdminBundle\Exception\ModelManagerThrowable;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -43,6 +57,16 @@ class TermController extends NestedTreeCRUDController
         parent::__construct($doctrine);
     }
 
+    /**
+     * @throws NotFoundHttpException
+     * @throws AccessDeniedException
+     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws Exception
+     * @throws ModelManagerThrowable
+     */
     public function listAction(Request $request): Response
     {
         $id = RequestHelper::get($request, $this->admin->getIdParameter());
@@ -63,6 +87,13 @@ class TermController extends NestedTreeCRUDController
     /**
      * A move in the tree is looked at before it is made: the new parent has to be of the same taxonomy, not in the
      * subtree of the term, and the term with its descendants must not get deeper than the taxonomy allows.
+     *
+     * @throws InvalidArgumentException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws BadRequestException
+     * @throws LogicException
+     * @throws RuntimeException
      */
     public function reorderAction(Request $request): Response
     {
@@ -88,6 +119,14 @@ class TermController extends NestedTreeCRUDController
     /**
      * Deletes a term and moves where it is used to another term of the taxonomy (the target, posted from the delete
      * modal): the fields that held the term hold the target, the children of the term go up, the term is deleted.
+     *
+     * @throws HttpException
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     * @throws NotFoundHttpException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws BadRequestException
      */
     public function mergeAction(Request $request): Response
     {
@@ -132,6 +171,8 @@ class TermController extends NestedTreeCRUDController
      * uses next to the terms, the term says where it is used, and its delete modal can merge.
      *
      * @param array<string, mixed> $parameters
+     *
+     * @throws InvalidArgumentException
      */
     protected function render(string $view, array $parameters = [], ?Response $response = null): Response
     {
@@ -160,6 +201,10 @@ class TermController extends NestedTreeCRUDController
     /**
      * The admin deletes a term with its entity manager, and the key of the parent column would take the whole subtree
      * with it: the children go up to the place of the term first.
+     *
+     * @throws ORMException
+     * @throws ORMInvalidArgumentException
+     * @throws UniqueConstraintViolationException
      */
     protected function preDelete(Request $request, object $object): ?Response
     {
@@ -170,6 +215,13 @@ class TermController extends NestedTreeCRUDController
         return parent::preDelete($request, $object);
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws NotFoundHttpException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     */
     private function openTaxonomy(Request $request): Response
     {
         $this->admin->checkAccess('list');

@@ -16,6 +16,7 @@ use Hgabka\UtilsBundle\Entity\AbstractNestedTreeEntity;
 use Hgabka\UtilsBundle\Traits\NestedTreeFieldsTrait;
 use Hgabka\UtilsBundle\Traits\TranslatableTrait;
 use Override;
+use RuntimeException;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -139,6 +140,9 @@ class Term extends AbstractNestedTreeEntity implements TranslatableInterface
         return '' === $title ? null : $title;
     }
 
+    /**
+     * @throws RuntimeException
+     */
     public function setTitle(?string $title, ?string $locale = null): static
     {
         $this->translate($locale)->setTitle($title);
@@ -156,6 +160,9 @@ class Term extends AbstractNestedTreeEntity implements TranslatableInterface
         return '' === $slug ? null : $slug;
     }
 
+    /**
+     * @throws RuntimeException
+     */
     public function setSlug(?string $slug, ?string $locale = null): static
     {
         $this->translate($locale)->setSlug($slug);

@@ -2,6 +2,9 @@
 
 namespace Hgabka\TaxonomyBundle\Taxonomy;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\NonUniqueResultException;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -24,6 +27,9 @@ final readonly class TaxonomyRoots
      * @param bool $mayCreate may the user create terms (the admin of the terms says): then the missing root is made
      *
      * @throws UnknownTaxonomyException
+     * @throws NonUniqueResultException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
      */
     public function forTaxonomy(string $taxonomy, bool $mayCreate): ?Term
     {

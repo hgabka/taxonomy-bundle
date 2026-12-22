@@ -2,7 +2,10 @@
 
 namespace Hgabka\TaxonomyBundle\Validator\Constraint;
 
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TermDepthRule;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -15,6 +18,13 @@ class TermDepthValidator extends ConstraintValidator
     {
     }
 
+    /**
+     * @throws UnexpectedTypeException
+     * @throws UnexpectedValueException
+     * @throws UnknownTaxonomyException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     */
     public function validate(mixed $value, Constraint $constraint): void
     {
         if (!$constraint instanceof TermDepth) {

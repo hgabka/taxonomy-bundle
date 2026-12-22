@@ -5,9 +5,12 @@ namespace Hgabka\TaxonomyBundle\Form;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\External\TermAssigner;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Form\Type\TermType;
+use InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -39,6 +42,11 @@ final class ExternalTermFieldFormExtension extends AbstractTypeExtension
         return [FormType::class];
     }
 
+    /**
+     * @throws InvalidTermFieldException
+     * @throws UnknownTaxonomyException
+     * @throws InvalidArgumentException
+     */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $specs = $this->forms[$builder->getType()->getInnerType()::class] ?? [];

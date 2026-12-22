@@ -5,9 +5,12 @@ namespace Hgabka\TaxonomyBundle\EventListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Events;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\PersistentCollection;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
+use RuntimeException;
 
 /**
  * Gives the slugs to the terms when they are saved, whatever way they were made (the admin, a field that creates terms
@@ -21,6 +24,11 @@ final readonly class TermSlugListener
     {
     }
 
+    /**
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws RuntimeException
+     */
     public function preFlush(PreFlushEventArgs $args): void
     {
         $uow = $args->getObjectManager()->getUnitOfWork();

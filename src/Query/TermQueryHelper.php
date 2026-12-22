@@ -3,10 +3,14 @@
 namespace Hgabka\TaxonomyBundle\Query;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\MappingException;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermAssignment;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\Field\TermFieldDescriptor;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -38,6 +42,10 @@ final readonly class TermQueryHelper
      *
      * @param string $alias the root alias of the query
      * @param string $field the property of the entity that holds the terms
+     *
+     * @throws InvalidTermFieldException
+     * @throws InvalidArgumentException
+     * @throws MappingException
      */
     public function filterByTerm(QueryBuilder $qb, string $alias, string $field, Term $term, TermScope $scope = TermScope::Subtree, bool $onlyVisible = true): QueryBuilder
     {
@@ -49,6 +57,10 @@ final readonly class TermQueryHelper
      * filtered).
      *
      * @param list<Term> $terms
+     *
+     * @throws InvalidTermFieldException
+     * @throws InvalidArgumentException
+     * @throws MappingException
      */
     public function filterByTerms(QueryBuilder $qb, string $alias, string $field, array $terms, TermMatch $match = TermMatch::Any, TermScope $scope = TermScope::Subtree, bool $onlyVisible = true): QueryBuilder
     {
@@ -80,6 +92,12 @@ final readonly class TermQueryHelper
      * How many entities belong to the term: an entity is counted once, even when it has many subterms of the term.
      *
      * @param class-string $class the entity
+     *
+     * @throws InvalidArgumentException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws InvalidTermFieldException
+     * @throws MappingException
      */
     public function count(Term $term, string $class, string $field, TermScope $scope = TermScope::Subtree, bool $onlyVisible = true): int
     {
@@ -113,6 +131,8 @@ final readonly class TermQueryHelper
     /**
      * @param class-string $class
      * @param list<int>    $ids
+     *
+     * @throws MappingException
      */
     private function restrict(QueryBuilder $qb, string $alias, TermFieldDescriptor $descriptor, string $class, array $ids): void
     {
@@ -160,6 +180,8 @@ final readonly class TermQueryHelper
     }
 
     /**
+     * @throws InvalidArgumentException
+     *
      * @return class-string
      */
     private function entityClass(QueryBuilder $qb, string $alias): string

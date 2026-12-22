@@ -2,6 +2,8 @@
 
 namespace Hgabka\TaxonomyBundle\Validator\Constraint;
 
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermTranslation;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -16,6 +18,12 @@ class UniqueTermSlugValidator extends ConstraintValidator
     {
     }
 
+    /**
+     * @throws UnexpectedTypeException
+     * @throws UnexpectedValueException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     */
     public function validate(mixed $value, Constraint $constraint): void
     {
         if (!$constraint instanceof UniqueTermSlug) {

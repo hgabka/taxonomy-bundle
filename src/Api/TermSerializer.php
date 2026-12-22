@@ -3,10 +3,12 @@
 namespace Hgabka\TaxonomyBundle\Api;
 
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Taxonomy\TermResolver;
+use InvalidArgumentException;
 use stdClass;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -37,6 +39,8 @@ final readonly class TermSerializer
 
     /**
      * The taxonomies of the configuration: {code, name (in the language), maxDepth (null: unlimited), hierarchical}.
+     *
+     * @throws InvalidArgumentException
      *
      * @return list<array<string, mixed>>
      */
@@ -136,6 +140,9 @@ final readonly class TermSerializer
     /**
      * The terms an entity has in a field: a list of summaries (a field of many terms), the summary or null (a field of one).
      *
+     * @throws InvalidArgumentException
+     * @throws InvalidTermFieldException
+     *
      * @return null|array<string, mixed>|list<array<string, mixed>>
      */
     public function serializeFor(object $entity, string $field, string $locale): ?array
@@ -188,6 +195,10 @@ final readonly class TermSerializer
         return $data;
     }
 
+    /**
+     * @throws InvalidTermFieldException
+     * @throws InvalidArgumentException
+     */
     private function isMultiple(object $entity, string $field): bool
     {
         return $this->resolver->isMultiple($entity, $field);

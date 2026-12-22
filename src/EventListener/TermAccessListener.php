@@ -3,9 +3,11 @@
 namespace Hgabka\TaxonomyBundle\EventListener;
 
 use Hgabka\TaxonomyBundle\Controller\TermController;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -24,6 +26,11 @@ final readonly class TermAccessListener
     ) {
     }
 
+    /**
+     * @throws AccessDeniedException
+     * @throws UnknownTaxonomyException
+     * @throws BadRequestException
+     */
     public function __invoke(ControllerEvent $event): void
     {
         $controller = $event->getController();
@@ -41,6 +48,8 @@ final readonly class TermAccessListener
 
     /**
      * The codes of the taxonomies the request is about.
+     *
+     * @throws BadRequestException
      *
      * @return list<string>
      */
@@ -73,6 +82,9 @@ final readonly class TermAccessListener
         return array_map(strval(...), array_keys($codes));
     }
 
+    /**
+     * @throws BadRequestException
+     */
     private function value(Request $request, string $name): mixed
     {
         return $request->attributes->get($name) ?? $request->query->all()[$name] ?? $request->request->all()[$name] ?? null;

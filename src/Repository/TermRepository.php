@@ -3,7 +3,12 @@
 namespace Hgabka\TaxonomyBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepositoryInterface;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\ORMInvalidArgumentException;
 use Doctrine\ORM\QueryBuilder;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermTranslation;
@@ -30,6 +35,8 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
     /**
      * The hidden root of the tree of a taxonomy, null if there is none yet (reading never creates it: no root is an
      * empty tree). Should there be more than one by accident, the oldest.
+     *
+     * @throws NonUniqueResultException
      */
     public function findRoot(string $taxonomy): ?Term
     {
@@ -51,6 +58,8 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
      * there yet. Only for the taxonomies of the configuration.
      *
      * @throws UnknownTaxonomyException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
      */
     public function getOrCreateRoot(string $taxonomy): Term
     {
@@ -140,6 +149,8 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
 
     /**
      * The term of a slug in a language.
+     *
+     * @throws NonUniqueResultException
      */
     public function findOneBySlug(string $taxonomy, string $slug, string $locale, bool $onlyVisible = true): ?Term
     {
@@ -163,6 +174,8 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
 
     /**
      * The term of a slug in any language (the first one, when the slug is of terms of different languages).
+     *
+     * @throws NonUniqueResultException
      */
     public function findOneBySlugInAnyLocale(string $taxonomy, string $slug, bool $onlyVisible = true): ?Term
     {
@@ -250,6 +263,9 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
     /**
      * How many levels the descendants of a term go below it: 0 for a term without children, and for one that is not
      * saved yet.
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      */
     public function getSubtreeHeight(Term $term): int
     {
@@ -297,6 +313,10 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
      * What is deleted with a term would be its whole subtree (the key of the parent column cascades), so a term that is
      * deleted gets its children out first. The tree is moved by the entities, the way the nested tree listener has
      * it, and the term is read again for the numbers it has now.
+     *
+     * @throws ORMException
+     * @throws ORMInvalidArgumentException
+     * @throws UniqueConstraintViolationException
      */
     public function liftChildren(Term $term): void
     {
@@ -316,6 +336,10 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
 
     /**
      * Deletes a term, its children go up to the place of the term (the terms of a subtree are not lost with it).
+     *
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ORMInvalidArgumentException
      */
     public function delete(NestedTreeEntityInterface $object): void
     {
@@ -330,6 +354,9 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
 
     /**
      * Is the slug taken in the taxonomy and the language (by another term than the given one)?
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      */
     public function isSlugTaken(string $taxonomy, string $locale, string $slug, ?Term $except = null): bool
     {

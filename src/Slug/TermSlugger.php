@@ -3,9 +3,12 @@
 namespace Hgabka\TaxonomyBundle\Slug;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermTranslation;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
+use RuntimeException;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
@@ -14,7 +17,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
  * unique in a taxonomy and a language: a taken one gets -2, -3, ... A slug that is there already is never changed
  * (the URLs must stay), only an editor changes it.
  */
-class TermSlugger
+readonly class TermSlugger
 {
     public const int MAX_LENGTH = 190;
 
@@ -46,6 +49,9 @@ class TermSlugger
      * (by another term than the given one).
      *
      * @param array<string, Term> $claimed the slugs given in the same run that are not in the database yet, by claimKey()
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      */
     public function unique(string $title, string $taxonomy, string $locale, ?Term $term = null, array $claimed = []): string
     {
@@ -61,6 +67,10 @@ class TermSlugger
 
     /**
      * Gives a slug to the languages of the term that have a title and no slug. Returns how many it made.
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws RuntimeException
      */
     public function fill(Term $term): int
     {
@@ -72,6 +82,10 @@ class TermSlugger
      * of them is in the database yet.
      *
      * @param iterable<Term> $terms
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws RuntimeException
      */
     public function fillMany(iterable $terms): int
     {
@@ -104,6 +118,9 @@ class TermSlugger
      * not flushed yet, or in the claims of the run.
      *
      * @param array<string, Term> $claimed
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      */
     public function isTaken(string $taxonomy, string $locale, string $slug, ?Term $except = null, array $claimed = []): bool
     {

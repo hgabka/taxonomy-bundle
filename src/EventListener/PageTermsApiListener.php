@@ -3,7 +3,9 @@
 namespace Hgabka\TaxonomyBundle\EventListener;
 
 use Hgabka\TaxonomyBundle\Api\TermSerializer;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
+use InvalidArgumentException;
 
 /**
  * Puts the terms of a page into its headless API form (the "terms" key): a page class that has #[TermField] fields gets
@@ -21,6 +23,9 @@ final readonly class PageTermsApiListener
 
     /**
      * @param object $event the PageNormalizeEvent of the node bundle
+     *
+     * @throws InvalidTermFieldException
+     * @throws InvalidArgumentException
      */
     public function onNormalize(object $event): void
     {

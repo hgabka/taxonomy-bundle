@@ -4,6 +4,7 @@ namespace Hgabka\TaxonomyBundle\Form;
 
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 
 /**
@@ -19,6 +20,8 @@ final readonly class TermFormOptions
     /**
      * The options of the "translations" field: a tab for every language of the project, none of the fields is required
      * by itself (a term needs a title in at least one language, TermTitled keeps that).
+     *
+     * @throws ParameterNotFoundException
      *
      * @return array<string, mixed>
      */

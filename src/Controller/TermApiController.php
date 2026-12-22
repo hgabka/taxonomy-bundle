@@ -2,13 +2,17 @@
 
 namespace Hgabka\TaxonomyBundle\Controller;
 
+use Doctrine\ORM\NonUniqueResultException;
 use Hgabka\TaxonomyBundle\Api\TermSerializer;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Taxonomy\TermResolver;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
+use InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -39,6 +43,10 @@ readonly class TermApiController
 
     /**
      * The taxonomies, with the names in a language (query "locale", by default the default language of the project).
+     *
+     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws NotFoundHttpException
      */
     #[Route('/taxonomies', name: 'hgabka_taxonomy_api_taxonomies', options: ['i18n' => false], defaults: ['_format' => 'json'], methods: ['GET'])]
     public function taxonomies(Request $request): JsonResponse
@@ -52,6 +60,10 @@ readonly class TermApiController
     /**
      * The terms of a taxonomy in a language: a list in the order of the tree (each with its level), or with "tree=1" a
      * tree (each term has its "children").
+     *
+     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws NotFoundHttpException
      */
     #[Route('/taxonomies/{code}/{locale}/terms', name: 'hgabka_taxonomy_api_terms', requirements: ['code' => '[a-z][a-z0-9_]*'], options: ['i18n' => false], defaults: ['_format' => 'json'], methods: ['GET'])]
     public function terms(Request $request, string $code, string $locale): JsonResponse
@@ -72,6 +84,10 @@ readonly class TermApiController
      * A term by its slug: its full form, the terms above it ("ancestors"), the ones directly below it ("children"), and the
      * "canonicalSlug": the slug of the term in this language (the slug of another language of the term finds it too, the
      * frontend goes to the canonical one).
+     *
+     * @throws NotFoundHttpException
+     * @throws InvalidArgumentException
+     * @throws NonUniqueResultException
      */
     #[Route('/taxonomies/{code}/{locale}/terms/{slug}', name: 'hgabka_taxonomy_api_term', requirements: ['code' => '[a-z][a-z0-9_]*'], options: ['i18n' => false], defaults: ['_format' => 'json'], methods: ['GET'])]
     public function term(Request $request, string $code, string $locale, string $slug): JsonResponse
@@ -98,6 +114,10 @@ readonly class TermApiController
         ]);
     }
 
+    /**
+     * @throws NotFoundHttpException
+     * @throws ParameterNotFoundException
+     */
     private function assertLocale(Request $request, string $locale): void
     {
         if (!in_array($locale, $this->utils->getAvailableLocales(), true)) {
@@ -107,6 +127,9 @@ readonly class TermApiController
         $request->setLocale($locale);
     }
 
+    /**
+     * @throws NotFoundHttpException
+     */
     private function assertTaxonomy(string $code): void
     {
         if (!$this->taxonomies->has($code)) {
@@ -118,6 +141,8 @@ readonly class TermApiController
      * Same for everybody and never part of a session: cacheable, validated by the ETag.
      *
      * @param array<string, mixed> $data
+     *
+     * @throws InvalidArgumentException
      */
     private function respond(Request $request, array $data): JsonResponse
     {

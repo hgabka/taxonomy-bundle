@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PostLoadEventArgs;
 use Doctrine\ORM\Events;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 
 /**
@@ -19,6 +20,9 @@ final readonly class TermDefinitionListener
     {
     }
 
+    /**
+     * @throws UnknownTaxonomyException
+     */
     public function postLoad(PostLoadEventArgs $args): void
     {
         $term = $args->getObject();

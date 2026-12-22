@@ -9,6 +9,7 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Form\TypedTitles;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Taxonomy\TermCreator;
+use InvalidArgumentException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Exception\InvalidConfigurationException;
@@ -18,6 +19,8 @@ use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\Exception\AccessException;
+use Symfony\Component\OptionsResolver\Exception\UndefinedOptionsException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -42,6 +45,10 @@ class TermType extends AbstractType
     ) {
     }
 
+    /**
+     * @throws AccessException
+     * @throws UndefinedOptionsException
+     */
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -149,6 +156,9 @@ class TermType extends AbstractType
         }, 100);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
         $attributes = ['data-sonata-select2-allow-clear' => $options['required'] ? 'false' : 'true'];
@@ -183,6 +193,8 @@ class TermType extends AbstractType
 
     /**
      * The title of the term, indented by its level, an offline one marked.
+     *
+     * @throws InvalidArgumentException
      */
     private function label(Term $term): string
     {

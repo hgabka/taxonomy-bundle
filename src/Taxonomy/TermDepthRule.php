@@ -2,7 +2,10 @@
 
 namespace Hgabka\TaxonomyBundle\Taxonomy;
 
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 
 /**
@@ -26,6 +29,10 @@ final readonly class TermDepthRule
 
     /**
      * What is wrong with the term under this parent, null if nothing.
+     *
+     * @throws UnknownTaxonomyException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      *
      * @return null|array{message: string, parameters: array<string, string>}
      */

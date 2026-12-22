@@ -34,6 +34,8 @@ class TermField extends Constraint
      * @param null|bool     $allowCreate may the editor create new terms on the fly; null: the setting of the taxonomy
      * @param bool          $onlyLeaves  only terms with no children may be chosen
      * @param null|string[] $groups
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(
         public string $taxonomy,

@@ -12,6 +12,10 @@ use function is_iterable;
 
 class TermFieldValidator extends ConstraintValidator
 {
+    /**
+     * @throws UnexpectedTypeException
+     * @throws UnexpectedValueException
+     */
     public function validate(mixed $value, Constraint $constraint): void
     {
         if (!$constraint instanceof TermField) {

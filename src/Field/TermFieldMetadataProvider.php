@@ -9,6 +9,7 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
+use InvalidArgumentException;
 use ReflectionClass;
 use ReflectionProperty;
 
@@ -44,6 +45,7 @@ final class TermFieldMetadataProvider
      * @param class-string $class
      *
      * @throws InvalidTermFieldException if a field of the class cannot work
+     * @throws InvalidArgumentException
      *
      * @return array<string, TermFieldDescriptor>
      */
@@ -81,6 +83,8 @@ final class TermFieldMetadataProvider
 
     /**
      * @param class-string $class
+     *
+     * @throws InvalidArgumentException
      */
     public function hasFields(string $class): bool
     {
@@ -91,6 +95,7 @@ final class TermFieldMetadataProvider
      * @param class-string $class
      *
      * @throws InvalidTermFieldException if the class has no such term field, or a field of it cannot work
+     * @throws InvalidArgumentException
      */
     public function getField(string $class, string $field): TermFieldDescriptor
     {
@@ -100,6 +105,8 @@ final class TermFieldMetadataProvider
 
     /**
      * The term fields of all the entities of the project, by the class.
+     *
+     * @throws InvalidArgumentException
      *
      * @return array<class-string, array<string, TermFieldDescriptor>>
      */
@@ -125,6 +132,8 @@ final class TermFieldMetadataProvider
     /**
      * What is wrong with the term fields of the project (an unknown taxonomy, a field that is not an association to
      * Term, ...): one line for each, empty if all is well.
+     *
+     * @throws InvalidArgumentException
      *
      * @return list<string>
      */
@@ -221,6 +230,8 @@ final class TermFieldMetadataProvider
     /**
      * @param class-string $class
      *
+     * @throws InvalidArgumentException
+     *
      * @return array{fields: array<string, TermFieldDescriptor>, problems: list<string>}
      */
     private function describe(string $class): array
@@ -239,6 +250,8 @@ final class TermFieldMetadataProvider
 
     /**
      * @param ClassMetadata<object> $metadata
+     *
+     * @throws InvalidArgumentException
      *
      * @return array{fields: array<string, TermFieldDescriptor>, problems: list<string>}
      */

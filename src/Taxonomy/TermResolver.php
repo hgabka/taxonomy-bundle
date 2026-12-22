@@ -3,9 +3,11 @@
 namespace Hgabka\TaxonomyBundle\Taxonomy;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\External\TermAssigner;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -31,6 +33,8 @@ final readonly class TermResolver
     /**
      * The term of the slug in the language. The slug of another language of a term finds it too, with the slug of the
      * language of the request to go to; a term that has no title in the language is not there.
+     *
+     * @throws NonUniqueResultException
      */
     public function resolve(string $taxonomy, string $slug, string $locale, bool $onlyVisible = true): ?ResolvedTerm
     {
@@ -59,6 +63,9 @@ final readonly class TermResolver
     /**
      * The terms the entity has in the field, in the order of the tree.
      *
+     * @throws InvalidArgumentException
+     * @throws InvalidTermFieldException
+     *
      * @return list<Term>
      */
     public function termsOf(object $entity, string $field, ?string $locale = null): array
@@ -69,6 +76,9 @@ final readonly class TermResolver
     /**
      * The terms the entity has in the field and the terms above them (a post of "Női parfüm" is of "Parfüm" too), each
      * once, in the order of the tree.
+     *
+     * @throws InvalidArgumentException
+     * @throws InvalidTermFieldException
      *
      * @return list<Term>
      */
@@ -86,6 +96,9 @@ final readonly class TermResolver
 
     /**
      * Does the field hold many terms (a collection) or one?
+     *
+     * @throws InvalidTermFieldException
+     * @throws InvalidArgumentException
      */
     public function isMultiple(object $entity, string $field): bool
     {
@@ -93,6 +106,9 @@ final readonly class TermResolver
     }
 
     /**
+     * @throws InvalidArgumentException
+     * @throws InvalidTermFieldException
+     *
      * @return list<Term>
      */
     private function held(object $entity, string $field): array

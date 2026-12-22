@@ -5,6 +5,7 @@ namespace Hgabka\TaxonomyBundle\Admin;
 use A2lix\TranslationFormBundle\Form\Type\TranslationsType;
 use Hgabka\TaxonomyBundle\Controller\TermController;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Form\TermFormOptions;
 use Hgabka\TaxonomyBundle\Form\Type\TermParentType;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -12,6 +13,7 @@ use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\UtilsBundle\Admin\NestedTreeAdmin;
 use Hgabka\UtilsBundle\Form\Type\StaticControlType;
+use InvalidArgumentException;
 use LogicException;
 use Override;
 use Sonata\AdminBundle\Form\FormMapper;
@@ -19,6 +21,8 @@ use Sonata\AdminBundle\Route\RouteCollectionInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\Exception\UnexpectedValueException;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
@@ -94,6 +98,8 @@ class TermAdmin extends NestedTreeAdmin
      * The root of a tree stands for its taxonomy: it shows the name of the taxonomy.
      *
      * @param Term $object
+     *
+     * @throws InvalidArgumentException
      */
     #[Override]
     public function toString(object $object): string
@@ -110,6 +116,8 @@ class TermAdmin extends NestedTreeAdmin
      * the title in the language of the editor, or the first one it has.
      *
      * @param array<string, mixed> $node
+     *
+     * @throws InvalidArgumentException
      */
     #[Override]
     public function toStringInTree($node): string
@@ -131,6 +139,8 @@ class TermAdmin extends NestedTreeAdmin
      * an offline term the broken chain, the others a tag, or a folder when they have subterms.
      *
      * @param array<string, mixed> $node
+     *
+     * @throws UnknownTaxonomyException
      */
     public function getTreeIcon(array $node): ?string
     {
@@ -155,12 +165,18 @@ class TermAdmin extends NestedTreeAdmin
         return !in_array($id, $this->rootIds(), true);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     #[Override]
     public function getEntityName(string $locale): string
     {
         return $this->getTranslator()->trans('hg_taxonomy.term.entity', [], 'messages', $locale);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     #[Override]
     public function getSubEntityName(string $locale): string
     {
@@ -185,6 +201,11 @@ class TermAdmin extends NestedTreeAdmin
     /**
      * A term needs its taxonomy when it is made: it is the one of the term the page is on (the selected one, or the
      * parent of the new one), or the one the page was asked for.
+     *
+     * @throws UnknownTaxonomyException
+     * @throws BadRequestException
+     * @throws LogicException
+     * @throws UnexpectedValueException
      */
     #[Override]
     protected function createNewInstance(): object
@@ -194,6 +215,9 @@ class TermAdmin extends NestedTreeAdmin
         return new Term($taxonomy)->setDefinition($this->taxonomies?->has($taxonomy) ? $this->taxonomies->get($taxonomy) : null);
     }
 
+    /**
+     * @throws UnexpectedValueException
+     */
     #[Override]
     protected function alterNewInstance(object $object): void
     {
@@ -209,6 +233,8 @@ class TermAdmin extends NestedTreeAdmin
      * buttons would lead to no taxonomy).
      *
      * @param array<string, array<string, mixed>> $actions
+     *
+     * @throws UnknownTaxonomyException
      *
      * @return array<string, array<string, mixed>>
      */
@@ -254,6 +280,9 @@ class TermAdmin extends NestedTreeAdmin
         return [...parent::getAccessMapping(), 'merge' => 'DELETE'];
     }
 
+    /**
+     * @throws LogicException
+     */
     #[Override]
     protected function configureFormFields(FormMapper $form): void
     {
@@ -288,6 +317,8 @@ class TermAdmin extends NestedTreeAdmin
 
     /**
      * Does the taxonomy of the term have levels (a flat list has none: its terms are all under the root)?
+     *
+     * @throws UnknownTaxonomyException
      */
     private function hasLevels(Term $term): bool
     {
@@ -302,6 +333,10 @@ class TermAdmin extends NestedTreeAdmin
         return 0 === (int) ($node['lvl'] ?? -1);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws UnknownTaxonomyException
+     */
     private function taxonomyName(string $code): string
     {
         $name = null !== $this->taxonomies && $this->taxonomies->has($code) ? $this->taxonomies->get($code)->getName() : $code;
@@ -324,6 +359,11 @@ class TermAdmin extends NestedTreeAdmin
         return $this->rootIds;
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws LogicException
+     * @throws UnexpectedValueException
+     */
     private function currentTaxonomy(): string
     {
         $term = $this->termOfRequest('parent') ?? $this->termOfRequest($this->getIdParameter());
@@ -339,6 +379,10 @@ class TermAdmin extends NestedTreeAdmin
         throw new LogicException('A new term needs its taxonomy: the page has to know the selected term, the parent or the taxonomy.');
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws UnexpectedValueException
+     */
     private function termOfRequest(string $parameter): ?Term
     {
         if (!$this->hasRequest()) {

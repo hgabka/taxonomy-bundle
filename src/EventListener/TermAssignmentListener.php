@@ -3,11 +3,14 @@
 namespace Hgabka\TaxonomyBundle\EventListener;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Events;
+use Doctrine\ORM\Exception\ORMException;
 use Hgabka\TaxonomyBundle\External\TermAssigner;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
+use InvalidArgumentException;
 
 /**
  * Keeps the terms of the entities that have external term fields (TermAssignment rows) with the entities: the terms
@@ -32,6 +35,8 @@ final class TermAssignmentListener
     /**
      * The entities that are deleted are noted here, while they still have their ids; their terms go after the flush
      * went well.
+     *
+     * @throws InvalidArgumentException
      */
     public function onFlush(OnFlushEventArgs $args): void
     {
@@ -43,6 +48,11 @@ final class TermAssignmentListener
         }
     }
 
+    /**
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws InvalidArgumentException
+     */
     public function postFlush(PostFlushEventArgs $args): void
     {
         if ($this->flushing) {

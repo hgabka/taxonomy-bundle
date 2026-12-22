@@ -3,6 +3,9 @@
 namespace Hgabka\TaxonomyBundle\Prune;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\MappingException;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermAssignment;
@@ -32,6 +35,11 @@ final readonly class TaxonomyPruner
      * The assignments of external fields whose entity does not exist: the number for each entity class.
      *
      * @param bool $delete delete them (false: only count)
+     *
+     * @throws MappingException
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws InvalidArgumentException
      *
      * @return array<string, int>
      */
@@ -69,6 +77,8 @@ final readonly class TaxonomyPruner
      * The terms of the taxonomies that are not in the configuration: the number of terms for each code (the hidden roots
      * are not counted).
      *
+     * @throws InvalidArgumentException
+     *
      * @return array<string, int>
      */
     public function unknownTaxonomies(): array
@@ -96,6 +106,8 @@ final readonly class TaxonomyPruner
     /**
      * The taxonomies that have more than one hidden root: the number of roots.
      *
+     * @throws InvalidArgumentException
+     *
      * @return array<string, int>
      */
     public function duplicateRoots(): array
@@ -121,6 +133,10 @@ final readonly class TaxonomyPruner
 
     /**
      * The terms that are deeper than the max_depth of their taxonomy (it was lowered): the number for each taxonomy.
+     *
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     * @throws InvalidArgumentException
      *
      * @return array<string, int>
      */
@@ -152,6 +168,8 @@ final readonly class TaxonomyPruner
 
     /**
      * @param class-string $class
+     *
+     * @throws InvalidArgumentException
      */
     private function em(string $class): EntityManagerInterface
     {

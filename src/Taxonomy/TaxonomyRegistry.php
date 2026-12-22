@@ -3,6 +3,7 @@
 namespace Hgabka\TaxonomyBundle\Taxonomy;
 
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
+use InvalidArgumentException;
 
 /**
  * The taxonomies of the configuration (hgabka_taxonomy.taxonomies), by their codes.
@@ -14,6 +15,8 @@ final class TaxonomyRegistry
 
     /**
      * @param array<string, array<string, mixed>> $taxonomies code => the configured item
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(array $taxonomies = [])
     {

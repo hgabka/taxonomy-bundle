@@ -2,10 +2,12 @@
 
 namespace Hgabka\TaxonomyBundle\Controller\ArgumentResolver;
 
+use Doctrine\ORM\NonUniqueResultException;
 use Hgabka\TaxonomyBundle\Attribute\MapTerm;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\TermRedirectException;
 use Hgabka\TaxonomyBundle\Taxonomy\TermResolver;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
@@ -21,6 +23,11 @@ final readonly class TermValueResolver implements ValueResolverInterface
     }
 
     /**
+     * @throws BadRequestException
+     * @throws NotFoundHttpException
+     * @throws TermRedirectException
+     * @throws NonUniqueResultException
+     *
      * @return iterable<Term>
      */
     public function resolve(Request $request, ArgumentMetadata $argument): iterable
