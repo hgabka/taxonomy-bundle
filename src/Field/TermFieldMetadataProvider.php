@@ -2,6 +2,8 @@
 
 namespace Hgabka\TaxonomyBundle\Field;
 
+use Doctrine\Common\EventManager;
+use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
@@ -140,8 +142,8 @@ final class TermFieldMetadataProvider
     public function problems(): array
     {
         $problems = [];
-        foreach ($this->entityClasses() as $class) {
-            array_push($problems, ...$this->describe($class)['problems']);
+        foreach ($this->entityMetadata() as $metadata) {
+            array_push($problems, ...$this->read($metadata)['problems']);
         }
 
         foreach ($this->external as $info) {
@@ -218,13 +220,46 @@ final class TermFieldMetadataProvider
         $classes = [];
         foreach ($this->doctrine->getManagers() as $manager) {
             foreach ($manager->getMetadataFactory()->getAllMetadata() as $metadata) {
-                if ($metadata instanceof ClassMetadata && !$metadata->isMappedSuperclass && !$metadata->isEmbeddedClass) {
+                if ($this->isEntity($metadata)) {
                     $classes[] = $metadata->getName();
                 }
             }
         }
 
         return $classes;
+    }
+
+    /**
+     * The metadata of every entity, read through an entity manager of its own. problems() runs when the cache is
+     * warmed up, and the metadata warmer of Doctrine stops the warm up if the shared factory has loaded anything
+     * before it. A new factory alone is not enough: listeners of loadClassMetadata ask the manager they get.
+     *
+     * @return list<ClassMetadata<object>>
+     */
+    private function entityMetadata(): array
+    {
+        $all = [];
+        foreach ($this->doctrine->getManagers() as $manager) {
+            $events = $manager instanceof EntityManagerInterface ? $manager->getEventManager() : null;
+            if ($events instanceof EventManager) {
+                $manager = new EntityManager($manager->getConnection(), $manager->getConfiguration(), $events);
+            }
+            foreach ($manager->getMetadataFactory()->getAllMetadata() as $metadata) {
+                if ($this->isEntity($metadata)) {
+                    $all[] = $metadata;
+                }
+            }
+        }
+
+        return $all;
+    }
+
+    /**
+     * @phpstan-assert-if-true ClassMetadata<object> $metadata
+     */
+    private function isEntity(object $metadata): bool
+    {
+        return $metadata instanceof ClassMetadata && !$metadata->isMappedSuperclass && !$metadata->isEmbeddedClass;
     }
 
     /**
