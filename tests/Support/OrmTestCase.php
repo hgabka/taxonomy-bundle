@@ -66,7 +66,7 @@ abstract class OrmTestCase extends TestCase
             'sections' => ['max_depth' => 2],
             'categories' => ['max_depth' => null],
         ]);
-        $this->terms = new TermRepository($registry, $this->taxonomies);
+        $this->terms = new TermRepository($this->em, $this->taxonomies);
         $this->fields = new TermFieldMetadataProvider($registry, $this->taxonomies);
         $this->slugger = new TermSlugger($this->em, $this->terms);
         // like in a project: the slugs are made when the terms are saved

@@ -26,7 +26,7 @@ final readonly class TaxonomyDefinition
      * @param null|int    $maxDepth    the number of the levels of the visible terms, null: unlimited
      * @param bool        $allowCreate the default of the fields: may the editor create a new term on the fly
      * @param null|string $icon        CSS classes of the icon; empty: by the depth (a tag or a sitemap)
-     * @param null|string $role        the role needed to edit the terms; empty: the editor role of the bundle
+     * @param null|string $role        a role the user needs besides the roles of the admin to work with the terms; empty: none
      */
     public function __construct(
         private string $code,

@@ -2,13 +2,14 @@
 
 namespace Hgabka\TaxonomyBundle\Repository;
 
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepositoryInterface;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermTranslation;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\UtilsBundle\Repository\NestedTreeRepository;
 
 use function sprintf;
 
@@ -16,20 +17,20 @@ use function sprintf;
  * The terms. The terms of a taxonomy are a tree of their own, under a hidden root term (see getRoot); the queries of
  * the site go through onlyVisible(), so an offline term (and everything below it) is as if it was not there.
  *
- * @extends ServiceEntityRepository<Term>
+ * @extends NestedTreeRepository<Term>
  */
-class TermRepository extends ServiceEntityRepository
+class TermRepository extends NestedTreeRepository implements ServiceEntityRepositoryInterface
 {
-    public function __construct(ManagerRegistry $registry, private readonly TaxonomyRegistry $taxonomies)
+    public function __construct(EntityManagerInterface $manager, private readonly TaxonomyRegistry $taxonomies)
     {
-        parent::__construct($registry, Term::class);
+        parent::__construct($manager, $manager->getClassMetadata(Term::class));
     }
 
     /**
      * The hidden root of the tree of a taxonomy, null if there is none yet (reading never creates it: no root is an
      * empty tree). Should there be more than one by accident, the oldest.
      */
-    public function getRoot(string $taxonomy): ?Term
+    public function findRoot(string $taxonomy): ?Term
     {
         $root = $this->createQueryBuilder('t')
             ->where('t.taxonomy = :taxonomy')
@@ -52,7 +53,7 @@ class TermRepository extends ServiceEntityRepository
      */
     public function getOrCreateRoot(string $taxonomy): Term
     {
-        $root = $this->getRoot($taxonomy);
+        $root = $this->findRoot($taxonomy);
         if (null !== $root) {
             return $root;
         }

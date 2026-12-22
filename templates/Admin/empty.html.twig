@@ -1,0 +1,7 @@
+{% extends base_template %}
+
+{% block title %}{{ taxonomy.name|trans({}, 'messages') }}{% endblock %}
+
+{% block sonata_admin_content %}
+    <div class="alert alert-info">{{ 'hg_taxonomy.admin.empty'|trans({'%taxonomy%': taxonomy.name|trans({}, 'messages')}, 'messages') }}</div>
+{% endblock %}

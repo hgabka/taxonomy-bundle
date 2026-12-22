@@ -1,5 +1,13 @@
 hg_taxonomy:
+    group: 'Taxonomies'
+    admin:
+        term: 'Term'
+        empty: 'There are no terms in this taxonomy (%taxonomy%) yet, and you may not create the first one.'
+    label:
+        online: 'Online'
     term:
         offline: offline
+        entity: 'term'
+        sub_entity: 'subterm'
     form:
         empty: 'There are no terms in this taxonomy yet.'

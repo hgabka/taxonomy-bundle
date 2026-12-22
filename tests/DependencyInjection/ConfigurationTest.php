@@ -4,6 +4,7 @@ namespace Hgabka\TaxonomyBundle\Tests\DependencyInjection;
 
 use Hgabka\TaxonomyBundle\HgabkaTaxonomyBundle;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\TaxonomyBundle\Tests\Support\RoleChecker;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -28,13 +29,11 @@ class ConfigurationTest extends TestCase
         return $container;
     }
 
-    public function testTheDefaultsAreNoTaxonomiesAndTheAdminRoles(): void
+    public function testTheDefaultIsNoTaxonomies(): void
     {
         $container = $this->load([]);
 
         self::assertSame([], $container->getParameter('hgabka_taxonomy.taxonomies'));
-        self::assertSame('ROLE_TAXONOMY_ADMIN', $container->getParameter('hgabka_taxonomy.editor_role'));
-        self::assertSame('ROLE_TAXONOMY_ADMIN', $container->getParameter('hgabka_taxonomy.creator_role'));
     }
 
     public function testTheCodesKeepTheirUnderscores(): void
@@ -64,6 +63,8 @@ class ConfigurationTest extends TestCase
             'blog_category' => ['max_depth' => null],
         ]]);
         $container->getDefinition(TaxonomyRegistry::class)->setPublic(true);
+        // what the security of the project gives the services of the bundle
+        $container->register('security.authorization_checker', RoleChecker::class);
         $container->compile();
 
         /** @var TaxonomyRegistry $registry */

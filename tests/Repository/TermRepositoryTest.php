@@ -10,9 +10,9 @@ class TermRepositoryTest extends OrmTestCase
 {
     public function testReadingNeverMakesTheRoot(): void
     {
-        self::assertNull($this->terms->getRoot('tags'));
+        self::assertNull($this->terms->findRoot('tags'));
         self::assertSame([], $this->terms->findByTaxonomy('tags'));
-        self::assertNull($this->terms->getRoot('tags'), 'no root is an empty tree');
+        self::assertNull($this->terms->findRoot('tags'), 'no root is an empty tree');
     }
 
     public function testTheRootIsMadeOnceForATaxonomy(): void

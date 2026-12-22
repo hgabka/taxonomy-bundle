@@ -1,5 +1,13 @@
 hg_taxonomy:
+    group: 'Taxonómiák'
+    admin:
+        term: 'Termin'
+        empty: 'Ebben a taxonómiában (%taxonomy%) még nincs termin, és nincs jogod az elsőt létrehozni.'
+    label:
+        online: 'Elérhető'
     term:
         offline: offline
+        entity: 'termin'
+        sub_entity: 'alá tartozó termin'
     form:
         empty: 'Ebben a taxonómiában még nincs termin.'

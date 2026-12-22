@@ -19,16 +19,6 @@ class HgabkaTaxonomyBundle extends AbstractBundle
     {
         $definition->rootNode()
             ->children()
-                ->scalarNode('editor_role')
-                    ->info('The role that may edit the terms in the admin')
-                    ->defaultValue('ROLE_TAXONOMY_ADMIN')
-                    ->cannotBeEmpty()
-                ->end()
-                ->scalarNode('creator_role')
-                    ->info('The role that may create terms (in the admin, and on the fly from the fields that allow it)')
-                    ->defaultValue('ROLE_TAXONOMY_ADMIN')
-                    ->cannotBeEmpty()
-                ->end()
                 ->arrayNode('taxonomies')
                     ->info('The taxonomies: code => settings. The code is what the fields (#[TermField]) refer to.')
                     // the codes keep their underscores, nothing is normalized
@@ -65,7 +55,7 @@ class HgabkaTaxonomyBundle extends AbstractBundle
                                 ->end()
                             ->end()
                             ->scalarNode('role')
-                                ->info('The role that may edit the terms of this taxonomy; empty: the editor_role')
+                                ->info('A role the user needs besides the roles of the admin to work with the terms of this taxonomy; empty: the roles of the admin are enough')
                                 ->defaultNull()
                             ->end()
                         ->end()
@@ -82,8 +72,6 @@ class HgabkaTaxonomyBundle extends AbstractBundle
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $container->parameters()
-            ->set('hgabka_taxonomy.editor_role', $config['editor_role'])
-            ->set('hgabka_taxonomy.creator_role', $config['creator_role'])
             ->set('hgabka_taxonomy.taxonomies', $config['taxonomies'])
         ;
 

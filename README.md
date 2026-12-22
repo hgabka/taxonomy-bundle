@@ -18,8 +18,6 @@ A taxonómiák a konfigból jönnek (a szerkesztő nem hoz létre taxonómiát, 
 
 ```yaml
 hgabka_taxonomy:
-    editor_role: ROLE_TAXONOMY_ADMIN     # a termek szerkesztése az adminban
-    creator_role: ROLE_TAXONOMY_ADMIN    # termin létrehozása
     taxonomies:
         blog_topic:    { name: 'taxonomy.blog_topic', max_depth: 1, allow_create: true, icon: 'fa fa-tag' }
         blog_category: { name: 'taxonomy.blog_category', max_depth: ~ }   # ~ = korlátlan mélység
@@ -32,7 +30,7 @@ hgabka_taxonomy:
 | `max_depth` | a fa szintjeinek száma: `1` lapos lista (alapértelmezés), `2` két szint, `~` (null) korlátlan |
 | `allow_create` | a mezők alapértelmezése: létrehozhat-e a szerkesztő új terminet menet közben |
 | `icon` | az ikon CSS osztályai a menüben és a fában; alapból lapos: `fa fa-tags`, többszintű: `fa fa-sitemap` |
-| `role` | a taxonómia termjeinek szerkesztéséhez szükséges szerep (alapértelmezés: `editor_role`) |
+| `role` | egy szerep, amely az admin szerepei mellett kell a taxonómia termjeihez; alapból nincs, elég az admin szerepe |
 
 A code kisbetűvel kezdődik, kisbetűt, számot és aláhúzást tartalmaz.
 
@@ -91,6 +89,14 @@ $builder->add('topics', TermType::class, ['taxonomy' => 'blog_topic', 'multiple'
 A lista a taxonómia termjeit adja fa sorrendben, a szinteket kötőjellel behúzva; az offline termek ott vannak, `(offline)` jelöléssel (a mező nyelvfüggetlen, a szűrés a megjelenítésnél történik). Üres taxonómiánál a mező súgója jelzi.
 
 A Select2-t a Sonata admin maga csinálja a select-ből, a bundle-nek nincs saját JavaScriptje: a `max` és a törölhetőség a Sonata `data-sonata-select2-*` attribútumain megy, ezért egy sima Sonata admin bármelyik form oldalán működik, nem kell hozzá `assets:install`.
+
+## Admin és jogosultság
+
+A termek szerkesztője egy Sonata admin (`TermAdmin`), fa nézettel az utils-bundle `NestedTreeAdmin`-ja alapján. Egy taxonómia oldala a `taxonomy` paraméterrel nyílik (`...?taxonomy=blog_topic`): a controller megkeresi a taxonómia rejtett gyökerét, ha nincs és a felhasználó létrehozhat, létrehozza, és átirányít a fa nézetre. Jog nélkül, ha a taxonómiának még nincs termine, egy üzenetet ír ki.
+
+A jogosultságot az admin szokásos Sonata szerepei adják (`ROLE_HG_TAXONOMY_ADMIN_TERM_LIST`, `_EDIT`, `_CREATE`, `_DELETE`, `_ALL`, a `ROLE_SUPER_ADMIN`-t a Sonata kezeli): ezek döntik el, hogy valaki szerkeszthet-e, létrehozhat-e termeket. A taxonómia `role` kulcsa egy *további* feltétel: ha a taxonómiának van `role`-ja, a felhasználónak azzal is rendelkeznie kell ahhoz, hogy a taxonómiát lássa a menüben és szerkessze (így valaki szerkesztheti a `blog` taxonómiát, a `categories`-t nem). A `ROLE_SUPER_ADMIN` mindent szabad. A feltételt a `TermAccessListener` tartja minden akciónál (az érintett termek, a szülő, az átmozgatottak és a `taxonomy` paraméter taxonómiája alapján), a menü a `TaxonomyAccess::accessible()`-t használja.
+
+A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
 
 ## Fejlesztés
 
