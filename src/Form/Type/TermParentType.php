@@ -32,7 +32,7 @@ class TermParentType extends AbstractType
             'class' => Term::class,
             'required' => true,
             'query_builder' => fn (Options $options): callable => fn (EntityRepository $repository) => $this->queryBuilder($repository, $options['term']),
-            'choice_label' => fn (Term $term): string => $term->isRoot() ? $this->translator->trans('hg_taxonomy.label.top_level', [], 'messages') : $term->getOptionLabel(),
+            'choice_label' => fn (Term $term): string => $this->label($term),
             'choice_translation_domain' => false,
         ]);
 
@@ -48,6 +48,19 @@ class TermParentType extends AbstractType
     public function getBlockPrefix(): string
     {
         return 'hg_term_parent';
+    }
+
+    /**
+     * The root is the first line, "the top level", and the terms are below it: a term is indented by its level, so a
+     * top level term is one step in from the root.
+     */
+    private function label(Term $term): string
+    {
+        if ($term->isRoot()) {
+            return $this->translator->trans('hg_taxonomy.label.top_level', [], 'messages');
+        }
+
+        return str_repeat('-', max(1, $term->getLevel() ?? 1)) . ' ' . ($term->getAnyTitle() ?? '#' . ($term->getId() ?? '?'));
     }
 
     /**

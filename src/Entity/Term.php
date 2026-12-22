@@ -9,11 +9,13 @@ use Gedmo\Mapping\Annotation as Gedmo;
 use Hgabka\Doctrine\Translatable\Annotation as Hgabka;
 use Hgabka\Doctrine\Translatable\TranslatableInterface;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermDepth;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermTitled;
 use Hgabka\UtilsBundle\Entity\AbstractNestedTreeEntity;
 use Hgabka\UtilsBundle\Traits\NestedTreeFieldsTrait;
 use Hgabka\UtilsBundle\Traits\TranslatableTrait;
+use Override;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -50,6 +52,9 @@ class Term extends AbstractNestedTreeEntity implements TranslatableInterface
     #[Assert\Valid]
     protected Collection $translations;
 
+    /** the configuration of the taxonomy (not saved: it is given to the term when it is loaded or made) */
+    private ?TaxonomyDefinition $definition = null;
+
     /** the code of the taxonomy (hgabka_taxonomy.taxonomies), the same on every term of a tree, never changed */
     #[ORM\Column(length: 64)]
     private string $taxonomy;
@@ -78,6 +83,23 @@ class Term extends AbstractNestedTreeEntity implements TranslatableInterface
     public static function getTranslationEntityClass(): string
     {
         return TermTranslation::class;
+    }
+
+    public function setDefinition(?TaxonomyDefinition $definition): static
+    {
+        $this->definition = $definition;
+
+        return $this;
+    }
+
+    /**
+     * May the term have children: the taxonomy allows one more level below it (the hidden root, level 0, always may: its
+     * children are the top level). A term that does not know its taxonomy (it is not configured any more) may.
+     */
+    #[Override]
+    public function canHaveChildren(): bool
+    {
+        return null === $this->definition || $this->definition->canHaveChildrenAt($this->getLevel() ?? 0);
     }
 
     public function getTaxonomy(): string

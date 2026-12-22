@@ -125,4 +125,35 @@ class TermTest extends OrmTestCase
         self::assertFalse($child->isEffectivelyOnline(), 'below an offline term');
         self::assertTrue($other->isEffectivelyOnline());
     }
+
+    public function testATermMayHaveChildrenWhenTheTaxonomyAllowsAnotherLevel(): void
+    {
+        $tags = $this->term('tags', ['hu' => 'Szépség']);
+        $section = $this->term('sections', ['hu' => 'Blog']);
+        $news = $this->term('sections', ['hu' => 'Hírek'], $section);
+        $category = $this->term('categories', ['hu' => 'Parfüm']);
+        $this->em->clear();
+
+        $load = fn (Term $t): Term => $this->em->find(Term::class, $t->getId()) ?? throw new \LogicException('not found');
+
+        self::assertFalse($load($tags)->canHaveChildren(), 'the terms of a flat list have no children');
+        self::assertTrue($load($section)->canHaveChildren(), 'level 1 of a two level tree');
+        self::assertFalse($load($news)->canHaveChildren(), 'level 2 of a two level tree');
+        self::assertTrue($load($category)->canHaveChildren(), 'an unlimited tree');
+    }
+
+    public function testTheRootOfAFlatListMayHaveChildrenTheyAreTheTopLevel(): void
+    {
+        $root = $this->terms->getOrCreateRoot('tags');
+        $this->em->clear();
+
+        $loaded = $this->em->find(Term::class, $root->getId());
+
+        self::assertTrue($loaded?->canHaveChildren());
+    }
+
+    public function testATermThatDoesNotKnowItsTaxonomyMayHaveChildren(): void
+    {
+        self::assertTrue(new Term('tags')->canHaveChildren());
+    }
 }

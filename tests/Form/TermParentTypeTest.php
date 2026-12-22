@@ -42,7 +42,7 @@ class TermParentTypeTest extends OrmTestCase
         $this->term('tags', ['hu' => 'Más taxonómia']);
         $new = new Term('categories');
 
-        self::assertSame(['hg_taxonomy.label.top_level', 'Parfüm', '- Női'], $this->parentsOf($new));
+        self::assertSame(['hg_taxonomy.label.top_level', '- Parfüm', '-- Női'], $this->parentsOf($new), 'the terms are below the top level, a level is a dash');
     }
 
     public function testATermCannotBeItsOwnParentOrUnderItsDescendants(): void
@@ -55,8 +55,8 @@ class TermParentTypeTest extends OrmTestCase
             $this->em->refresh($term);
         }
 
-        self::assertSame(['hg_taxonomy.label.top_level', 'Ékszer'], $this->parentsOf($parfum), 'not Parfüm and not what is below it');
-        self::assertSame(['hg_taxonomy.label.top_level', 'Parfüm', 'Ékszer'], $this->parentsOf($noi));
+        self::assertSame(['hg_taxonomy.label.top_level', '- Ékszer'], $this->parentsOf($parfum), 'not Parfüm and not what is below it');
+        self::assertSame(['hg_taxonomy.label.top_level', '- Parfüm', '- Ékszer'], $this->parentsOf($noi));
     }
 
     public function testAParentMustNotPutTheTermTooDeep(): void
@@ -71,8 +71,8 @@ class TermParentTypeTest extends OrmTestCase
 
         // a two level tree: a top term goes under nothing (the root only), a term without children under a top term
         self::assertSame(['hg_taxonomy.label.top_level'], $this->parentsOf($other), 'it has a child: under a top term the child would be on level 3');
-        self::assertSame(['hg_taxonomy.label.top_level', 'Blog', 'Archívum'], $this->parentsOf($child));
-        self::assertSame(['hg_taxonomy.label.top_level', 'Blog', 'Archívum'], $this->parentsOf(new Term('sections')), 'a new term');
+        self::assertSame(['hg_taxonomy.label.top_level', '- Blog', '- Archívum'], $this->parentsOf($child));
+        self::assertSame(['hg_taxonomy.label.top_level', '- Blog', '- Archívum'], $this->parentsOf(new Term('sections')), 'a new term');
     }
 
     public function testTheTermOptionIsNeeded(): void

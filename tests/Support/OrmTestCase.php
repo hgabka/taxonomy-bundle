@@ -13,6 +13,7 @@ use Gedmo\Tree\TreeListener;
 use Hgabka\Doctrine\Translatable\EventListener\TranslatableListener;
 use Hgabka\Doctrine\Translatable\Mapping\Driver\AttributeDriver;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\EventListener\TermDefinitionListener;
 use Hgabka\TaxonomyBundle\EventListener\TermSlugListener;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -73,6 +74,7 @@ abstract class OrmTestCase extends TestCase
         $this->slugger = new TermSlugger($this->em, $this->terms);
         // like in a project: the slugs are made when the terms are saved
         $events->addEventListener([Events::preFlush], new TermSlugListener($this->slugger));
+        $events->addEventListener([Events::postLoad], new TermDefinitionListener($this->taxonomies));
     }
 
     /**

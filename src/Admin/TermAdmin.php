@@ -174,7 +174,9 @@ class TermAdmin extends NestedTreeAdmin
     #[Override]
     protected function createNewInstance(): object
     {
-        return new Term($this->currentTaxonomy());
+        $taxonomy = $this->currentTaxonomy();
+
+        return new Term($taxonomy)->setDefinition($this->taxonomies?->has($taxonomy) ? $this->taxonomies->get($taxonomy) : null);
     }
 
     #[Override]
@@ -242,17 +244,19 @@ class TermAdmin extends NestedTreeAdmin
         }
 
         $form->add('translations', TranslationsType::class, $this->formOptions?->translations() ?? throw new LogicException('The form options of the terms are not injected.'));
-        $form->add('online', CheckboxType::class, [
-            'label' => 'hg_taxonomy.label.online',
-            'required' => false,
-        ]);
 
+        // the parent comes before the online flag
         if (!$this->subForm && $this->hasLevels($term)) {
             $form->add('parent', TermParentType::class, [
                 'label' => 'hg_taxonomy.label.parent',
                 'term' => $term,
             ]);
         }
+
+        $form->add('online', CheckboxType::class, [
+            'label' => 'hg_taxonomy.label.online',
+            'required' => false,
+        ]);
     }
 
     /**
