@@ -14,6 +14,7 @@ use Hgabka\Doctrine\Translatable\EventListener\TranslatableListener;
 use Hgabka\Doctrine\Translatable\Mapping\Driver\AttributeDriver;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\EventListener\TermSlugListener;
+use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
@@ -32,13 +33,17 @@ abstract class OrmTestCase extends TestCase
 
     protected TermSlugger $slugger;
 
+    protected TaxonomyRegistry $taxonomies;
+
+    protected TermFieldMetadataProvider $fields;
+
     protected function setUp(): void
     {
         if (!extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('The pdo_sqlite extension is needed.');
         }
 
-        $config = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
+        $config = ORMSetup::createAttributeMetadataConfig($this->entityPaths(), true);
         $config->enableNativeLazyObjects(true);
 
         $events = new EventManager();
@@ -50,15 +55,29 @@ abstract class OrmTestCase extends TestCase
         new SchemaTool($this->em)->createSchema($this->em->getMetadataFactory()->getAllMetadata());
 
         $registry = $this->createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn($this->em);
-        $this->terms = new TermRepository($registry, new TaxonomyRegistry([
+        // like the real one: no manager for a class that is not an entity
+        $registry->method('getManagerForClass')->willReturnCallback(fn (string $class): ?EntityManager => $this->em->getMetadataFactory()->isTransient($class) ? null : $this->em);
+        $registry->method('getManagers')->willReturn(['default' => $this->em]);
+        $this->taxonomies = new TaxonomyRegistry([
             'tags' => [],
             'sections' => ['max_depth' => 2],
             'categories' => ['max_depth' => null],
-        ]));
+        ]);
+        $this->terms = new TermRepository($registry, $this->taxonomies);
+        $this->fields = new TermFieldMetadataProvider($registry, $this->taxonomies);
         $this->slugger = new TermSlugger($this->em, $this->terms);
         // like in a project: the slugs are made when the terms are saved
         $events->addEventListener([Events::preFlush], new TermSlugListener($this->slugger));
+    }
+
+    /**
+     * The directories of the entities of the test: the bundle and the valid fixtures.
+     *
+     * @return list<string>
+     */
+    protected function entityPaths(): array
+    {
+        return [__DIR__ . '/../../src/Entity', __DIR__ . '/../Fixtures/Valid'];
     }
 
     /**

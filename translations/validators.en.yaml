@@ -1,0 +1,6 @@
+hg_taxonomy:
+    validation:
+        wrong_taxonomy: 'The term "{{ term }}" is not of this taxonomy ({{ taxonomy }}).'
+        too_many: 'At most {{ limit }} terms can be chosen.'
+        not_leaf: 'The term "{{ term }}" has subcategories, only a term of the lowest level can be chosen.'
+        root: 'The root of the taxonomy is not a term that can be chosen.'

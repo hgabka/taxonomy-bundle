@@ -13,7 +13,7 @@ return static function (ContainerConfigurator $container): void {
     ;
 
     $services->load('Hgabka\\TaxonomyBundle\\', '../src/')
-        ->exclude('../src/{Entity,Exception,Taxonomy,HgabkaTaxonomyBundle.php}')
+        ->exclude('../src/{Entity,Exception,Taxonomy,Field/TermFieldDescriptor.php,Validator/Constraint/TermField.php,HgabkaTaxonomyBundle.php}')
     ;
 
     $services->set(TaxonomyRegistry::class)

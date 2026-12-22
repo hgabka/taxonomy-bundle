@@ -1,0 +1,210 @@
+<?php
+
+namespace Hgabka\TaxonomyBundle\Field;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\Persistence\ManagerRegistry;
+use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
+use ReflectionClass;
+use ReflectionProperty;
+
+use function is_a;
+
+/**
+ * The fields of the entities that hold terms (the properties with #[TermField]): read from the attribute by
+ * reflection, and from the Doctrine mapping whether the field holds one term or many.
+ */
+final class TermFieldMetadataProvider
+{
+    /** @var array<class-string, array{fields: array<string, TermFieldDescriptor>, problems: list<string>}> */
+    private array $classes = [];
+
+    public function __construct(
+        private readonly ManagerRegistry $doctrine,
+        private readonly TaxonomyRegistry $taxonomies,
+    ) {
+    }
+
+    /**
+     * The term fields of an entity (the property => the descriptor), empty for a class that has none.
+     *
+     * @param class-string $class
+     *
+     * @throws InvalidTermFieldException if a field of the class cannot work
+     *
+     * @return array<string, TermFieldDescriptor>
+     */
+    public function getFields(string $class): array
+    {
+        $info = $this->describe($class);
+        if ([] !== $info['problems']) {
+            throw new InvalidTermFieldException(implode("\n", $info['problems']));
+        }
+
+        return $info['fields'];
+    }
+
+    /**
+     * @param class-string $class
+     */
+    public function hasFields(string $class): bool
+    {
+        return [] !== $this->describe($class)['fields'];
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @throws InvalidTermFieldException if the class has no such term field, or a field of it cannot work
+     */
+    public function getField(string $class, string $field): TermFieldDescriptor
+    {
+        return $this->getFields($class)[$field]
+            ?? throw new InvalidTermFieldException(sprintf('%s::%s is not a term field (there is no #[TermField] on it).', $class, $field));
+    }
+
+    /**
+     * The term fields of all the entities of the project, by the class.
+     *
+     * @return array<class-string, array<string, TermFieldDescriptor>>
+     */
+    public function all(): array
+    {
+        $all = [];
+        foreach ($this->entityClasses() as $class) {
+            $fields = $this->describe($class)['fields'];
+            if ([] !== $fields) {
+                $all[$class] = $fields;
+            }
+        }
+
+        return $all;
+    }
+
+    /**
+     * What is wrong with the term fields of the project (an unknown taxonomy, a field that is not an association to
+     * Term, ...): one line for each, empty if all is well.
+     *
+     * @return list<string>
+     */
+    public function problems(): array
+    {
+        $problems = [];
+        foreach ($this->entityClasses() as $class) {
+            array_push($problems, ...$this->describe($class)['problems']);
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return list<class-string>
+     */
+    private function entityClasses(): array
+    {
+        $classes = [];
+        foreach ($this->doctrine->getManagers() as $manager) {
+            foreach ($manager->getMetadataFactory()->getAllMetadata() as $metadata) {
+                if ($metadata instanceof ClassMetadata && !$metadata->isMappedSuperclass && !$metadata->isEmbeddedClass) {
+                    $classes[] = $metadata->getName();
+                }
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return array{fields: array<string, TermFieldDescriptor>, problems: list<string>}
+     */
+    private function describe(string $class): array
+    {
+        $manager = $this->doctrine->getManagerForClass($class);
+        if (!$manager instanceof EntityManagerInterface) {
+            return ['fields' => [], 'problems' => []];
+        }
+
+        $metadata = $manager->getClassMetadata($class);
+        // the class a proxy stands for
+        $class = $metadata->getName();
+
+        return $this->classes[$class] ??= $this->read($metadata);
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return array{fields: array<string, TermFieldDescriptor>, problems: list<string>}
+     */
+    private function read(ClassMetadata $metadata): array
+    {
+        $class = $metadata->getName();
+        $fields = [];
+        $problems = [];
+
+        foreach ($this->propertiesWithAttribute($class) as $property) {
+            $name = $property->getName();
+            $label = $class . '::' . $name;
+
+            /** @var TermField $constraint */
+            $constraint = $property->getAttributes(TermField::class)[0]->newInstance();
+
+            if (!$metadata->hasAssociation($name)) {
+                $problems[] = sprintf('%s: #[TermField] is on a property that is not an association (it must be a ManyToOne or a ManyToMany to %s).', $label, Term::class);
+
+                continue;
+            }
+
+            $target = $metadata->getAssociationTargetClass($name);
+            if (!is_a($target, Term::class, true)) {
+                $problems[] = sprintf('%s: #[TermField] is on an association to %s, not to %s.', $label, $target, Term::class);
+
+                continue;
+            }
+
+            if (!$this->taxonomies->has($constraint->taxonomy)) {
+                $problems[] = sprintf('%s: the taxonomy "%s" of #[TermField] is not configured (hgabka_taxonomy.taxonomies). Known taxonomies: %s.', $label, $constraint->taxonomy, implode(', ', $this->taxonomies->codes()) ?: 'none');
+
+                continue;
+            }
+
+            $multiple = $metadata->isCollectionValuedAssociation($name);
+            if (!$multiple && null !== $constraint->max) {
+                $problems[] = sprintf('%s: the max of #[TermField] is for a field of many terms, this one holds one.', $label);
+
+                continue;
+            }
+
+            $fields[$name] = TermFieldDescriptor::fromConstraint($class, $name, $constraint, $multiple);
+        }
+
+        return ['fields' => $fields, 'problems' => $problems];
+    }
+
+    /**
+     * The properties of the class and its parents that have a #[TermField].
+     *
+     * @param class-string $class
+     *
+     * @return list<ReflectionProperty>
+     */
+    private function propertiesWithAttribute(string $class): array
+    {
+        $found = [];
+        for ($current = new ReflectionClass($class); false !== $current; $current = $current->getParentClass()) {
+            foreach ($current->getProperties() as $property) {
+                if ($property->getDeclaringClass()->getName() === $current->getName() && [] !== $property->getAttributes(TermField::class)) {
+                    $found[$property->getName()] ??= $property;
+                }
+            }
+        }
+
+        return array_values($found);
+    }
+}

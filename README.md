@@ -47,6 +47,32 @@ A termek a `hg_taxonomy_term` és a `hg_taxonomy_term_translation` táblában va
 - A slug nyelvenként van, taxonómián és nyelven belül egyedi (`TermSlugger`, ütközésnél `-2`, `-3`). Mentéskor (flush) a `TermSlugListener` automatikusan létrehozza a hiányzó slugot minden olyan nyelvre, ahol van cím, bármilyen úton jött létre a termin (admin, kód, import). A meglévő slug sosem változik, a cím módosítása sem írja át.
 - `TermRepository`: `getRoot`, `getOrCreateRoot`, `findByTaxonomy`, `getTree`, `findOneBySlug`, `getSubtreeIds`, `getAncestors`.
 
+## Term mezők: `#[TermField]`
+
+Az entitás mezője sima Doctrine reláció a `Term`-re (`ManyToOne` egy termhez, `ManyToMany` többhöz), a `#[TermField]` attribútum mondja meg, melyik taxonómiából válogat, és ez egyben Symfony validációs constraint is:
+
+```php
+#[ORM\ManyToOne(targetEntity: Term::class)]
+#[TermField(taxonomy: 'blog_category')]
+private ?Term $mainCategory = null;
+
+/** @var Collection<int, Term> */
+#[ORM\ManyToMany(targetEntity: Term::class)]
+#[TermField(taxonomy: 'blog_topic', max: 5, allowCreate: true)]
+private Collection $topics;
+```
+
+| Paraméter | Jelentés |
+| --- | --- |
+| `taxonomy` | a taxonómia code-ja (kötelező) |
+| `max` | legfeljebb ennyi termin (csak többértékű mezőn; alapból korlátlan) |
+| `allowCreate` | létrehozhat-e új terminet a szerkesztő; `null`: a taxonómia beállítása |
+| `onlyLeaves` | csak alkategória nélküli termin választható (alapértelmezés `false`) |
+
+A validáció mindenhol lefut, ahol a Symfony validátor: a termin a taxonómiába tartozik, nem több a `max`-nál, `onlyLeaves` esetén levél, és nem a rejtett gyökér. Az üzenetek fordítási kulcsok (`hg_taxonomy.validation.*`, `validators` domain, hu és en).
+
+A `TermFieldMetadataProvider` adja a mezők leírását (`getFields`, `getField`, `all`; a `TermFieldDescriptor` tudja, egy- vagy többértékű-e). A `TermFieldCacheWarmer` a cache melegítésekor (deploy: `cache:clear`) ellenőrzi az összes entitást: ismeretlen taxonómia code, nem `Term`-re mutató vagy nem asszociáció mezőn lévő attribútum leállítja a deployt.
+
 ## Fejlesztés
 
 ```bash
