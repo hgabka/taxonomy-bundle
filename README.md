@@ -175,6 +175,29 @@ public function tag(#[MapTerm('blog_topic')] Term $term, PostRepository $posts, 
 
 **Twig:** `terms_of(entity, 'topics')`, `effective_terms_of(entity, 'topics')`, `term_tree('taxonomia')`, `term_breadcrumb(term)`, `term_count(term, 'App\\Entity\\Post', 'topics', 'subtree'|'exact')`. A nyelv alapból a kérésé, megadható. A cím és a slug nyelvfüggő: `term.title('hu')`, `term.slug('hu')` (egy betöltött entitás a `term.title`-t a saját aktuális nyelvén adja).
 
+## Headless API
+
+Csak olvasható JSON API a taxonómiákhoz és az elemekhez, a node-bundle oldal API-jának mintájára. Az útvonalak opt-in: a projekt a `config/routes.yaml`-ban a választott prefixszel importálja.
+
+```yaml
+hgabka_taxonomy_api:
+    resource: '@HgabkaTaxonomyBundle/config/routing_api.yaml'
+    prefix: /api/v1
+```
+
+| Végpont | Válasz |
+| --- | --- |
+| `GET /taxonomies?locale=hu` | `{locale, taxonomies: [{code, name, maxDepth, hierarchical}]}`, a név a nyelven fordítva |
+| `GET /taxonomies/{code}/{locale}/terms` | `{taxonomy, locale, terms}`: az elemek fa sorrendben, mindegyik `level`-lel; `?tree=1`-gyel fa (`children`) |
+| `GET /taxonomies/{code}/{locale}/terms/{slug}` | egy elem teljes alakja, + `canonicalSlug`, `ancestors` (a felette lévők), `children` (az első szint alatta) |
+
+- Az elem teljes alakja: `{id, taxonomy, locale, title, slug, level, parentId, path, translations}` (`translations`: `{nyelv: {title, slug}}`), az összefoglaló: `{id, taxonomy, title, slug, path}`. A `parentId` a legfelső szintű elemnél `null` (a rejtett gyökér nem látszik).
+- Csak azok az elemek látszanak, amelyek ott vannak a webnek: online, nincs offline szülőjük, és van címük a kért nyelven. Ismeretlen taxonómia, nyelv (ami nincs a projekt `requiredlocales`-ében) vagy elem: 404.
+- Egy elem másik nyelvű slugja is megtalálja: a `canonicalSlug` a kért nyelvű slug, a frontend oda irányít át (az API nem irányít át).
+- A válaszok cache-elhetők (`public`, `max-age`, `ETag`): `hgabka_taxonomy.api.cache_max_age` (alapból 300 másodperc).
+- Bővítés: egy `TermNormalizerInterface` implementáció (autoconfiguration, `hgabka_taxonomy.term_normalizer`) kulcsokat ad az elem alakjához (pl. ikon, szín); a bundle kulcsait nem írhatja felül.
+- **Az elemek az oldalak API-jában:** ha a node-bundle telepítve van, és a `hgabka_taxonomy.api.page_terms` be van kapcsolva (alapból igen), a node-bundle oldal API-jában (`PageNormalizeEvent`) egy olyan oldal, amelyen van `#[TermField]` mező, kap egy `terms` kulcsot: `{mező: [összefoglalók]}` (egyértékű mezőnél az összefoglaló vagy `null`). Máshová a `TermSerializer::serializeFor($entity, $field, $locale)` ad ugyanilyen alakot (pl. egy pagepart normalizerében).
+
 ## Fejlesztés
 
 ```bash

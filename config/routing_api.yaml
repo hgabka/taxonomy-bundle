@@ -1,0 +1,8 @@
+# Opt-in headless JSON API of the taxonomies and the terms. Import it with the prefix you want, e.g.:
+#
+# hgabka_taxonomy_api:
+#     resource: '@HgabkaTaxonomyBundle/config/routing_api.yaml'
+#     prefix: /api/v1
+hgabka_taxonomy_api:
+    resource: '../src/Controller/TermApiController.php'
+    type: attribute

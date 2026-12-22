@@ -2,6 +2,7 @@
 
 namespace Hgabka\TaxonomyBundle;
 
+use Hgabka\TaxonomyBundle\EventListener\PageTermsApiListener;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -19,6 +20,21 @@ class HgabkaTaxonomyBundle extends AbstractBundle
     {
         $definition->rootNode()
             ->children()
+                ->arrayNode('api')
+                    ->info('The headless JSON API of the taxonomies and the terms (the routes are opt-in: config/routing_api.yaml)')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('cache_max_age')
+                            ->info('The max-age (seconds) of the responses of the API')
+                            ->defaultValue(300)
+                            ->min(0)
+                        ->end()
+                        ->booleanNode('page_terms')
+                            ->info('Put the terms of a page into the API form of the pages ("terms" key), when the node bundle is there')
+                            ->defaultTrue()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('taxonomies')
                     ->info('The taxonomies: code => settings. The code is what the fields (#[TermField]) refer to.')
                     // the codes keep their underscores, nothing is normalized
@@ -73,9 +89,19 @@ class HgabkaTaxonomyBundle extends AbstractBundle
     {
         $container->parameters()
             ->set('hgabka_taxonomy.taxonomies', $config['taxonomies'])
+            ->set('hgabka_taxonomy.api.cache_max_age', $config['api']['cache_max_age'])
         ;
 
         $container->import('../config/services.php');
+
+        // the terms of a page in its API form: only with the node bundle (it is not needed, the event is listened to by name)
+        if ($config['api']['page_terms'] && class_exists('Hgabka\\NodeBundle\\Event\\PageNormalizeEvent')) {
+            $container->services()
+                ->set(PageTermsApiListener::class)
+                ->autowire()
+                ->tag('kernel.event_listener', ['event' => 'hgabka_node.api.normalize_page', 'method' => 'onNormalize'])
+            ;
+        }
     }
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void

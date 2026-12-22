@@ -83,11 +83,19 @@ final readonly class TermResolver
     }
 
     /**
+     * Does the field hold many terms (a collection) or one?
+     */
+    public function isMultiple(object $entity, string $field): bool
+    {
+        return $this->fields->getField($this->classOf($entity), $field)->multiple;
+    }
+
+    /**
      * @return list<Term>
      */
     private function held(object $entity, string $field): array
     {
-        $class = $entity instanceof Proxy ? (get_parent_class($entity) ?: $entity::class) : $entity::class;
+        $class = $this->classOf($entity);
         $descriptor = $this->fields->getField($class, $field);
 
         $em = $this->doctrine->getManagerForClass($class);
@@ -143,5 +151,13 @@ final readonly class TermResolver
         }
 
         return $found;
+    }
+
+    /**
+     * @return class-string
+     */
+    private function classOf(object $entity): string
+    {
+        return $entity instanceof Proxy ? (get_parent_class($entity) ?: $entity::class) : $entity::class;
     }
 }
