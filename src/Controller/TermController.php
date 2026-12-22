@@ -15,6 +15,7 @@ use Hgabka\TaxonomyBundle\Usage\TermUsage;
 use Hgabka\TaxonomyBundle\Usage\TermUsageCounter;
 use Hgabka\UtilsBundle\Controller\NestedTreeCRUDController;
 use Hgabka\UtilsBundle\Helper\RequestHelper;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,6 +37,8 @@ class TermController extends NestedTreeCRUDController
         private readonly TranslatorInterface $translator,
         private readonly TermUsageCounter $usage,
         private readonly TermMerger $merger,
+        #[Autowire(param: 'hgabka_taxonomy.admin.tree_usage_count')]
+        private readonly bool $treeUsageCount = true,
     ) {
         parent::__construct($doctrine);
     }
@@ -134,7 +137,7 @@ class TermController extends NestedTreeCRUDController
     {
         $object = $parameters['object'] ?? null;
         if ('@HgabkaUtils/Admin/NestedTree/list.html.twig' === $view && $object instanceof Term) {
-            if ($this->admin instanceof TermAdmin) {
+            if ($this->treeUsageCount && $this->admin instanceof TermAdmin) {
                 $this->admin->setUsageCounts($this->usage->countAll($object->getTaxonomy()));
             }
 

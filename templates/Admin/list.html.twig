@@ -2,7 +2,7 @@
 {% extends '@HgabkaUtils/Admin/NestedTree/list.html.twig' %}
 
 {% block page_header_addition %}
-    {% if usage_total|default(0) > 0 %}<small class="text-muted">{{ 'hg_taxonomy.usage.total'|trans({'%count%': usage_total}) }}</small>{% endif %}
+    {% if usage_total|default(0) > 0 %}<small class="app__content__header__title__small">{{ 'hg_taxonomy.usage.total'|trans({'%count%': usage_total}) }}</small>{% endif %}
 {% endblock %}
 
 {# the same buttons as the utils bundle has, the delete one opens the delete (and merge) modal of the terms #}
