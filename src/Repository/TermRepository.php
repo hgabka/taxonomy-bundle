@@ -9,7 +9,9 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermTranslation;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
+use Hgabka\UtilsBundle\Entity\NestedTreeEntityInterface;
 use Hgabka\UtilsBundle\Repository\NestedTreeRepository;
+use Throwable;
 
 use function sprintf;
 
@@ -224,6 +226,70 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
     }
 
     /**
+     * How many levels the descendants of a term go below it: 0 for a term without children, and for one that is not
+     * saved yet.
+     */
+    public function getSubtreeHeight(Term $term): int
+    {
+        if (null === $term->getLeft() || null === $term->getRight() || null === $term->getLevel()) {
+            return 0;
+        }
+
+        $deepest = $this->createQueryBuilder('t')
+            ->select('MAX(t.lvl)')
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.lft >= :lft')
+            ->andWhere('t.rgt <= :rgt')
+            ->setParameter('taxonomy', $term->getTaxonomy())
+            ->setParameter('lft', $term->getLeft())
+            ->setParameter('rgt', $term->getRight())
+            ->getQuery()
+            ->getSingleScalarResult()
+        ;
+
+        return max(0, (int) $deepest - $term->getLevel());
+    }
+
+    /**
+     * The tree for the admin: the nodes (arrays, as the utils bundle gives them) get the titles of the term in all the
+     * languages it has one in ("titles": locale => title) and "hidden": the term is offline, or below an offline one.
+     * The titles come in one query for the whole tree.
+     *
+     * @return array<mixed>|string
+     */
+    public function getHierarchy(?NestedTreeEntityInterface $root = null, bool $includeNode = false): array|string
+    {
+        $tree = parent::getHierarchy($root, $includeNode);
+        if (!is_array($tree)) {
+            return $tree;
+        }
+
+        $titles = $this->titlesOf($this->idsOf($tree));
+
+        return $this->decorate($tree, $titles, false);
+    }
+
+    /**
+     * Deletes a term, its children go up to the place of the term (the terms of a subtree are not lost with it).
+     */
+    public function delete(NestedTreeEntityInterface $object): void
+    {
+        $em = $this->getEntityManager();
+        $em->beginTransaction();
+
+        try {
+            $this->removeFromTree($object);
+            // the tree was changed with queries, what the entity manager has is not true any more
+            $em->clear();
+            $em->commit();
+        } catch (Throwable $exception) {
+            $em->rollback();
+
+            throw $exception;
+        }
+    }
+
+    /**
      * Is the slug taken in the taxonomy and the language (by another term than the given one)?
      */
     public function isSlugTaken(string $taxonomy, string $locale, string $slug, ?Term $except = null): bool
@@ -244,5 +310,81 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult() > 0;
+    }
+
+    /**
+     * @param array<mixed> $nodes
+     *
+     * @return list<int>
+     */
+    private function idsOf(array $nodes): array
+    {
+        $ids = [];
+        foreach ($nodes as $node) {
+            if (is_array($node)) {
+                if (isset($node['id'])) {
+                    $ids[] = (int) $node['id'];
+                }
+                $ids = [...$ids, ...$this->idsOf(is_array($node['__children'] ?? null) ? $node['__children'] : [])];
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return array<int, array<string, string>> the term id => locale => title
+     */
+    private function titlesOf(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<array{id: int|string, locale: string, title: string}> $rows */
+        $rows = $this->getEntityManager()->createQueryBuilder()
+            ->select('IDENTITY(tr.translatable) AS id', 'tr.locale AS locale', 'tr.title AS title')
+            ->from(TermTranslation::class, 'tr')
+            ->where('IDENTITY(tr.translatable) IN (:ids)')
+            ->andWhere('tr.title IS NOT NULL')
+            ->andWhere("tr.title <> ''")
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getArrayResult()
+        ;
+
+        $titles = [];
+        foreach ($rows as $row) {
+            $titles[(int) $row['id']][$row['locale']] = $row['title'];
+        }
+
+        return $titles;
+    }
+
+    /**
+     * @param array<mixed>                      $nodes
+     * @param array<int, array<string, string>> $titles
+     *
+     * @return array<mixed>
+     */
+    private function decorate(array $nodes, array $titles, bool $parentHidden): array
+    {
+        foreach ($nodes as $key => $node) {
+            if (!is_array($node)) {
+                continue;
+            }
+
+            $hidden = $parentHidden || false === ($node['online'] ?? true);
+            $node['titles'] = $titles[(int) ($node['id'] ?? 0)] ?? [];
+            $node['hidden'] = $hidden;
+            if (is_array($node['__children'] ?? null)) {
+                $node['__children'] = $this->decorate($node['__children'], $titles, $hidden);
+            }
+            $nodes[$key] = $node;
+        }
+
+        return $nodes;
     }
 }

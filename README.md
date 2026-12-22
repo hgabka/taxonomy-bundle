@@ -98,6 +98,12 @@ A jogosultságot az admin szokásos Sonata szerepei adják (`ROLE_HG_TAXONOMY_AD
 
 **Menü és dashboard:** az oldalsó Sonata menüben a `hg_taxonomy.group` csoportba az `AdminMenuListener` a felhasználó taxonómiáit teszi (az admin `list` joga és a taxonómia `role`-ja szerint szűrve, a taxonómia ikonjával és nevével, az aktuális taxonómia kiemelve), a csoport eredeti, taxonómia nélküli eleme helyett. A dashboard kártya gombjai is a taxonómiák (a `TermAdmin::configureDashboardActions()`), az alap "új" és "lista" gomb nélkül. A csoport címe a `hg_taxonomy.group` fordítási kulcs.
 
+**A fa nézet:** a fa gyökércsomópontja a taxonómia (neve és ikonja, nem mozgatható), alatta a termek: levél `fa fa-tag`, alkategóriás `fa fa-folder-o`, offline (vagy offline szülő alatti) `fa fa-chain-broken` ikonnal, a címek az szerkesztő nyelvén (ha nincs, az első elérhető). Ehhez az utils-bundle 8.17.1-es `getTreeIcon()` hookja kell. A `TermRepository::getHierarchy()` egy lekérdezéssel hozzáteszi a csomópontokhoz a címeket (`titles`) és a `hidden` jelzőt.
+
+**Mélység:** a `#[TermDepth]` constraint a `Term`-en (és a `TermDepthRule`) szerveroldalon őrzi, hogy a termin szülője ugyanabból a taxonómiából való, nem a termin saját részfájában van, és a termin a leszármazottaival együtt nem megy mélyebbre, mint a taxonómia `max_depth`-je. Az átmozgatást (`reorderAction`) is ellenőrzi: szabálytalan mozgatásra `422` és hibaüzenet, az utils-bundle 8.17.2-től a fa-szerkesztő ezt kiírja és újratölti a fát (előtte a csomópont a felületen odébb maradt, amíg az oldalt újra nem töltötték).
+
+**Törlés:** a törölt termin gyerekei nem vesznek el, a törölt termin helyére kerülnek (`removeFromTree`); a fordításai az adatbázis kulcs `ON DELETE CASCADE`-jével mennek.
+
 A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
 
 ## Fejlesztés

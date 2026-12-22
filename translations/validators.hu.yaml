@@ -4,3 +4,6 @@ hg_taxonomy:
         too_many: 'Legfeljebb {{ limit }} termin választható.'
         not_leaf: 'A(z) „{{ term }}” terminnek vannak alkategóriái, csak a legalsó szintű termin választható.'
         root: 'A taxonómia gyökere nem választható termin.'
+        too_deep: 'A(z) „{{ term }}” termin nem helyezhető ide: a taxonómia legfeljebb {{ max }} szintű.'
+        parent_taxonomy: 'A szülő nem ebből a taxonómiából való ({{ taxonomy }}).'
+        parent_descendant: 'A(z) „{{ term }}” termin nem kerülhet saját magába vagy a saját alkategóriái alá.'

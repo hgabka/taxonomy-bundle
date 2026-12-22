@@ -4,7 +4,9 @@ namespace Hgabka\TaxonomyBundle\Admin;
 
 use Hgabka\TaxonomyBundle\Controller\TermController;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\UtilsBundle\Admin\NestedTreeAdmin;
 use LogicException;
 use Override;
@@ -34,16 +36,92 @@ class TermAdmin extends NestedTreeAdmin
 {
     private ?TaxonomyAccess $taxonomyAccess = null;
 
+    private ?TaxonomyRegistry $taxonomies = null;
+
+    private ?TermRepository $termRepository = null;
+
+    /** @var null|list<int> the ids of the hidden roots of the trees */
+    private ?array $rootIds = null;
+
     #[Required]
     public function setTaxonomyAccess(TaxonomyAccess $taxonomyAccess): void
     {
         $this->taxonomyAccess = $taxonomyAccess;
     }
 
+    #[Required]
+    public function setTaxonomies(TaxonomyRegistry $taxonomies): void
+    {
+        $this->taxonomies = $taxonomies;
+    }
+
+    #[Required]
+    public function setTermRepository(TermRepository $termRepository): void
+    {
+        $this->termRepository = $termRepository;
+    }
+
+    /**
+     * The root of a tree stands for its taxonomy: it shows the name of the taxonomy.
+     *
+     * @param Term $object
+     */
     #[Override]
     public function toString(object $object): string
     {
+        if ($object->isRoot()) {
+            return $this->taxonomyName($object->getTaxonomy());
+        }
+
         return (string) $object;
+    }
+
+    /**
+     * The title of a node of the tree (an array of the hierarchy of TermRepository): the root is the taxonomy, a term is
+     * the title in the language of the editor, or the first one it has.
+     *
+     * @param array<string, mixed> $node
+     */
+    #[Override]
+    public function toStringInTree($node): string
+    {
+        if ($this->isRootNode($node)) {
+            return $this->taxonomyName((string) ($node['taxonomy'] ?? ''));
+        }
+
+        $titles = is_array($node['titles'] ?? null) ? $node['titles'] : [];
+        $locale = $this->hasRequest() ? $this->getRequest()->getLocale() : null;
+
+        return (string) (null !== $locale && isset($titles[$locale]) ? $titles[$locale] : (reset($titles) ?: '#' . ($node['id'] ?? '?')));
+    }
+
+    /**
+     * The icon of a node of the tree (used by the tree template of utils-bundle): the root has the icon of its taxonomy,
+     * an offline term the broken chain, the others a tag, or a folder when they have subterms.
+     *
+     * @param array<string, mixed> $node
+     */
+    public function getTreeIcon(array $node): ?string
+    {
+        if ($this->isRootNode($node)) {
+            $code = (string) ($node['taxonomy'] ?? '');
+
+            return null !== $this->taxonomies && $this->taxonomies->has($code) ? $this->taxonomies->get($code)->getIcon() : null;
+        }
+
+        if (true === ($node['hidden'] ?? false)) {
+            return 'fa fa-chain-broken';
+        }
+
+        return ((int) ($node['rgt'] ?? 0)) - ((int) ($node['lft'] ?? 0)) > 1 ? 'fa fa-folder-o' : 'fa fa-tag';
+    }
+
+    /**
+     * The hidden root cannot be moved: it is the taxonomy.
+     */
+    public function canBeMoved(int $id): bool
+    {
+        return !in_array($id, $this->rootIds(), true);
     }
 
     #[Override]
@@ -123,6 +201,36 @@ class TermAdmin extends NestedTreeAdmin
             'label' => 'hg_taxonomy.label.online',
             'required' => false,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     */
+    private function isRootNode(array $node): bool
+    {
+        return 0 === (int) ($node['lvl'] ?? -1);
+    }
+
+    private function taxonomyName(string $code): string
+    {
+        $name = null !== $this->taxonomies && $this->taxonomies->has($code) ? $this->taxonomies->get($code)->getName() : $code;
+
+        return $this->getTranslator()->trans($name, [], 'messages');
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function rootIds(): array
+    {
+        if (null === $this->rootIds) {
+            $this->rootIds = [];
+            foreach ($this->termRepository?->findBy(['parent' => null]) ?? [] as $root) {
+                $this->rootIds[] = (int) $root->getId();
+            }
+        }
+
+        return $this->rootIds;
     }
 
     private function currentTaxonomy(): string

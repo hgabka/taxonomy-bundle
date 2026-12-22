@@ -5,13 +5,17 @@ namespace Hgabka\TaxonomyBundle\Controller;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
+use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRoots;
+use Hgabka\TaxonomyBundle\Taxonomy\TermDepthRule;
 use Hgabka\UtilsBundle\Controller\NestedTreeCRUDController;
 use Hgabka\UtilsBundle\Helper\RequestHelper;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The page of a taxonomy opens on the root of its tree: the menu leads to it with the code of the taxonomy, this finds
@@ -23,6 +27,9 @@ class TermController extends NestedTreeCRUDController
         ManagerRegistry $doctrine,
         private readonly TaxonomyRoots $roots,
         private readonly TaxonomyRegistry $taxonomies,
+        private readonly TermRepository $terms,
+        private readonly TermDepthRule $depthRule,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($doctrine);
     }
@@ -42,6 +49,31 @@ class TermController extends NestedTreeCRUDController
 
         // the role of the taxonomy of the term is kept by the TermAccessListener
         return parent::listAction($request);
+    }
+
+    /**
+     * A move in the tree is looked at before it is made: the new parent has to be of the same taxonomy, not in the
+     * subtree of the term, and the term with its descendants must not get deeper than the taxonomy allows.
+     */
+    public function reorderAction(Request $request): Response
+    {
+        $parents = RequestHelper::get($request, 'parent');
+        if (is_array($parents)) {
+            foreach ($parents as $id => $parentId) {
+                $term = $this->terms->find((int) $id);
+                $parent = $this->terms->find((int) $parentId);
+                if (!$term instanceof Term || !$parent instanceof Term) {
+                    continue;
+                }
+
+                $violation = $this->depthRule->violation($term, $parent);
+                if (null !== $violation) {
+                    return new JsonResponse(['Error' => $this->translator->trans($violation['message'], $violation['parameters'], 'validators')], Response::HTTP_UNPROCESSABLE_ENTITY);
+                }
+            }
+        }
+
+        return parent::reorderAction($request);
     }
 
     private function openTaxonomy(Request $request): Response

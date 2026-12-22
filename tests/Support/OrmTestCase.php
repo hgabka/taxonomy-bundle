@@ -56,6 +56,8 @@ abstract class OrmTestCase extends TestCase
 
         $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $config), $config, $events);
         new SchemaTool($this->em)->createSchema($this->em->getMetadataFactory()->getAllMetadata());
+        // like MySQL: the foreign keys count (the translations of a deleted term go with it by the cascade of the key)
+        $this->em->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
 
         $this->registry = $registry = $this->createStub(ManagerRegistry::class);
         // like the real one: no manager for a class that is not an entity

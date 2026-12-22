@@ -24,7 +24,7 @@
         "doctrine/orm": "^3.0",
         "gedmo/doctrine-extensions": "^3.22",
         "hgabka/doctrine-translatable-bundle": "^8.10",
-        "hgabka/utils-bundle": "^8.16.0",
+        "hgabka/utils-bundle": "^8.17.1",
         "php": "^8.4",
         "sonata-project/admin-bundle": "^4.0",
         "sonata-project/doctrine-orm-admin-bundle": "^4.0",

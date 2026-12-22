@@ -4,3 +4,6 @@ hg_taxonomy:
         too_many: 'At most {{ limit }} terms can be chosen.'
         not_leaf: 'The term "{{ term }}" has subcategories, only a term of the lowest level can be chosen.'
         root: 'The root of the taxonomy is not a term that can be chosen.'
+        too_deep: 'The term "{{ term }}" cannot be put there: the taxonomy has at most {{ max }} levels.'
+        parent_taxonomy: 'The parent is not of this taxonomy ({{ taxonomy }}).'
+        parent_descendant: 'The term "{{ term }}" cannot go into itself or under its own subterms.'

@@ -9,6 +9,7 @@ use Gedmo\Mapping\Annotation as Gedmo;
 use Hgabka\Doctrine\Translatable\Annotation as Hgabka;
 use Hgabka\Doctrine\Translatable\TranslatableInterface;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
+use Hgabka\TaxonomyBundle\Validator\Constraint\TermDepth;
 use Hgabka\UtilsBundle\Entity\AbstractNestedTreeEntity;
 use Hgabka\UtilsBundle\Traits\NestedTreeFieldsTrait;
 use Hgabka\UtilsBundle\Traits\TranslatableTrait;
@@ -27,6 +28,7 @@ use Hgabka\UtilsBundle\Traits\TranslatableTrait;
 #[ORM\Index(name: 'idx_taxonomy_term_taxonomy', columns: ['taxonomy'])]
 #[ORM\Index(name: 'idx_taxonomy_term_online', columns: ['taxonomy', 'online'])]
 #[Gedmo\Tree(type: 'nested')]
+#[TermDepth]
 class Term extends AbstractNestedTreeEntity implements TranslatableInterface
 {
     use NestedTreeFieldsTrait {
