@@ -17,7 +17,7 @@ class TermSerializerTest extends OrmTestCase
      */
     private function serializer(iterable $normalizers = []): TermSerializer
     {
-        return new TermSerializer($this->terms, new TermResolver($this->terms, $this->fields, $this->registry), $this->taxonomies, new IdentityTranslator(), $normalizers);
+        return new TermSerializer($this->terms, new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner), $this->taxonomies, new IdentityTranslator(), $normalizers);
     }
 
     public function testTheTaxonomiesAreTheConfiguredOnes(): void

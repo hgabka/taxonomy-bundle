@@ -20,6 +20,25 @@ class HgabkaTaxonomyBundle extends AbstractBundle
     {
         $definition->rootNode()
             ->children()
+                ->arrayNode('external_fields')
+                    ->info('Fields of entities that have no property for the terms (the entities of other bundles, as the media): name => settings. The terms are kept as TermAssignment rows.')
+                    ->normalizeKeys(false)
+                    ->useAttributeAsKey('name')
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('target')->info('The entity (the class)')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('field')->info('The name of the field (it is not a property of the entity)')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('taxonomy')->info('The code of the taxonomy')->isRequired()->cannotBeEmpty()->end()
+                            ->booleanNode('multiple')->info('The field holds many terms (false: one)')->defaultTrue()->end()
+                            ->integerNode('max')->info('The most terms (only for a field of many terms); empty: no limit')->defaultNull()->min(1)->end()
+                            ->booleanNode('allow_create')->info('May the editor type new terms into the field; empty: the setting of the taxonomy')->defaultNull()->end()
+                            ->booleanNode('only_leaves')->info('Only terms without children may be chosen')->defaultFalse()->end()
+                            ->scalarNode('form_data_method')->info('Where the data of the form is not the entity itself (a helper object): the method of the data that gives the entity, e.g. getMedia')->defaultNull()->end()
+                            ->scalarNode('form_type')->info('The form type (the class) the field is added to: the form of the entity, e.g. the media file form; empty: the field is not added to any form')->defaultNull()->end()
+                        ->end()
+                    ->end()
+                    ->defaultValue([])
+                ->end()
                 ->arrayNode('api')
                     ->info('The headless JSON API of the taxonomies and the terms (the routes are opt-in: config/routing_api.yaml)')
                     ->addDefaultsIfNotSet()
@@ -90,6 +109,8 @@ class HgabkaTaxonomyBundle extends AbstractBundle
         $container->parameters()
             ->set('hgabka_taxonomy.taxonomies', $config['taxonomies'])
             ->set('hgabka_taxonomy.api.cache_max_age', $config['api']['cache_max_age'])
+            ->set('hgabka_taxonomy.external_fields', array_values($config['external_fields']))
+            ->set('hgabka_taxonomy.external_forms', self::externalForms($config['external_fields']))
         ;
 
         $container->import('../config/services.php');
@@ -118,5 +139,24 @@ class HgabkaTaxonomyBundle extends AbstractBundle
                 ],
             ],
         ]);
+    }
+
+    /**
+     * The form types of the external fields: the form type => the fields it gets (the entity, the name of the field, the method of the form data that gives the entity).
+     *
+     * @param array<string, array<string, mixed>> $externalFields
+     *
+     * @return array<string, list<array{string, string, null|string}>>
+     */
+    private static function externalForms(array $externalFields): array
+    {
+        $forms = [];
+        foreach ($externalFields as $item) {
+            if (is_string($item['form_type'] ?? null) && '' !== $item['form_type']) {
+                $forms[$item['form_type']][] = [(string) $item['target'], (string) $item['field'], is_string($item['form_data_method'] ?? null) ? $item['form_data_method'] : null];
+            }
+        }
+
+        return $forms;
     }
 }

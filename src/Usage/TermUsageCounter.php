@@ -5,6 +5,7 @@ namespace Hgabka\TaxonomyBundle\Usage;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Entity\TermAssignment;
 use Hgabka\TaxonomyBundle\Field\TermFieldDescriptor;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 
@@ -95,9 +96,27 @@ final readonly class TermUsageCounter
      */
     private function rows(TermFieldDescriptor $descriptor, ?array $termIds): array
     {
-        $em = $this->doctrine->getManagerForClass($descriptor->class);
+        $em = $this->doctrine->getManagerForClass($descriptor->external ? TermAssignment::class : $descriptor->class);
         if (!$em instanceof EntityManagerInterface) {
             return [];
+        }
+
+        if ($descriptor->external) {
+            // the terms of an external field are rows of their own
+            $qb = $em->createQueryBuilder()
+                ->select('IDENTITY(a.term) AS term', 'COUNT(a) AS uses')
+                ->from(TermAssignment::class, 'a')
+                ->where('a.targetClass = :class')
+                ->andWhere('a.field = :field')
+                ->setParameter('class', $descriptor->class)
+                ->setParameter('field', $descriptor->field)
+                ->groupBy('a.term')
+            ;
+            if (null !== $termIds) {
+                $qb->andWhere('a.term IN (:ids)')->setParameter('ids', $termIds);
+            }
+
+            return $this->counts($qb->getQuery()->getArrayResult());
         }
 
         $qb = $em->createQueryBuilder()->from($descriptor->class, 'e');
@@ -114,12 +133,21 @@ final readonly class TermUsageCounter
             $qb->andWhere($idExpression . ' IN (:ids)')->setParameter('ids', $termIds);
         }
 
-        /** @var list<array{term: int|string, uses: int|string}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
+        return $this->counts($qb->getQuery()->getArrayResult());
+    }
 
+    /**
+     * @param array<mixed> $rows
+     *
+     * @return array<int, int> term id => count
+     */
+    private function counts(array $rows): array
+    {
         $counts = [];
         foreach ($rows as $row) {
-            $counts[(int) $row['term']] = (int) $row['uses'];
+            if (is_array($row)) {
+                $counts[(int) $row['term']] = (int) $row['uses'];
+            }
         }
 
         return $counts;

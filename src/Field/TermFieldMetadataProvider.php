@@ -23,10 +23,19 @@ final class TermFieldMetadataProvider
     /** @var array<class-string, array{fields: array<string, TermFieldDescriptor>, problems: list<string>}> */
     private array $classes = [];
 
+    /** @var array<string, array{fields: array<string, TermFieldDescriptor>, problems: list<string>}> the external fields (hgabka_taxonomy.external_fields), by the entity (the name of a class that may not exist) */
+    private array $external = [];
+
+    /**
+     * @param list<array<string, mixed>> $externalFields the external_fields of the configuration: fields of entities that
+     *                                                   have no property for the terms (the terms are TermAssignment rows)
+     */
     public function __construct(
         private readonly ManagerRegistry $doctrine,
         private readonly TaxonomyRegistry $taxonomies,
+        array $externalFields = [],
     ) {
+        $this->external = $this->readExternal($externalFields);
     }
 
     /**
@@ -41,11 +50,33 @@ final class TermFieldMetadataProvider
     public function getFields(string $class): array
     {
         $info = $this->describe($class);
-        if ([] !== $info['problems']) {
-            throw new InvalidTermFieldException(implode("\n", $info['problems']));
+        $external = $this->external[$class] ?? ['fields' => [], 'problems' => []];
+        $problems = [...$info['problems'], ...$external['problems']];
+        if ([] !== $problems) {
+            throw new InvalidTermFieldException(implode("\n", $problems));
         }
 
-        return $info['fields'];
+        return [...$info['fields'], ...$external['fields']];
+    }
+
+    /**
+     * Has the entity external term fields (the terms are TermAssignment rows)?
+     *
+     * @param class-string $class
+     */
+    public function isExternalTarget(string $class): bool
+    {
+        return isset($this->external[$class]);
+    }
+
+    /**
+     * The external fields (by the entity).
+     *
+     * @return array<string, array<string, TermFieldDescriptor>>
+     */
+    public function externalFields(): array
+    {
+        return array_map(static fn (array $info): array => $info['fields'], $this->external);
     }
 
     /**
@@ -53,7 +84,7 @@ final class TermFieldMetadataProvider
      */
     public function hasFields(string $class): bool
     {
-        return [] !== $this->describe($class)['fields'];
+        return [] !== $this->describe($class)['fields'] || [] !== ($this->external[$class]['fields'] ?? []);
     }
 
     /**
@@ -82,6 +113,12 @@ final class TermFieldMetadataProvider
             }
         }
 
+        foreach ($this->external as $info) {
+            foreach ($info['fields'] as $descriptor) {
+                $all[$descriptor->class][$descriptor->field] = $descriptor;
+            }
+        }
+
         return $all;
     }
 
@@ -98,7 +135,70 @@ final class TermFieldMetadataProvider
             array_push($problems, ...$this->describe($class)['problems']);
         }
 
+        foreach ($this->external as $info) {
+            array_push($problems, ...$info['problems']);
+        }
+
         return $problems;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $items
+     *
+     * @return array<string, array{fields: array<string, TermFieldDescriptor>, problems: list<string>}>
+     */
+    private function readExternal(array $items): array
+    {
+        $external = [];
+        foreach ($items as $item) {
+            $class = (string) ($item['target'] ?? '');
+            $field = (string) ($item['field'] ?? '');
+            $taxonomy = (string) ($item['taxonomy'] ?? '');
+            $label = $class . '::' . $field;
+
+            if (!class_exists($class)) {
+                $external[$class]['problems'][] = sprintf('%s: the entity of the external field does not exist.', $label);
+                $external[$class]['fields'] ??= [];
+
+                continue;
+            }
+
+            $external[$class]['fields'] ??= [];
+            $external[$class]['problems'] ??= [];
+
+            if (!$this->taxonomies->has($taxonomy)) {
+                $external[$class]['problems'][] = sprintf('%s: the taxonomy "%s" of the external field is not configured (hgabka_taxonomy.taxonomies). Known taxonomies: %s.', $label, $taxonomy, implode(', ', $this->taxonomies->codes()) ?: 'none');
+
+                continue;
+            }
+
+            if (isset($external[$class]['fields'][$field])) {
+                $external[$class]['problems'][] = sprintf('%s: the external field is given twice.', $label);
+
+                continue;
+            }
+
+            $multiple = (bool) ($item['multiple'] ?? true);
+            $max = isset($item['max']) ? (int) $item['max'] : null;
+            if (!$multiple && null !== $max) {
+                $external[$class]['problems'][] = sprintf('%s: the max of the external field is for a field of many terms, this one holds one.', $label);
+
+                continue;
+            }
+
+            $external[$class]['fields'][$field] = new TermFieldDescriptor(
+                $class,
+                $field,
+                $taxonomy,
+                $multiple,
+                $max,
+                isset($item['allow_create']) ? (bool) $item['allow_create'] : null,
+                (bool) ($item['only_leaves'] ?? false),
+                true,
+            );
+        }
+
+        return $external;
     }
 
     /**

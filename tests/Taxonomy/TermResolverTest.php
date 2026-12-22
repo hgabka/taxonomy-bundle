@@ -15,7 +15,7 @@ class TermResolverTest extends OrmTestCase
     {
         parent::setUp();
 
-        $this->resolver = new TermResolver($this->terms, $this->fields, $this->registry);
+        $this->resolver = new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner);
     }
 
     /**

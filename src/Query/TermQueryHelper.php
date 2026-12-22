@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Entity\TermAssignment;
 use Hgabka\TaxonomyBundle\Field\TermFieldDescriptor;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
@@ -125,7 +126,21 @@ final readonly class TermQueryHelper
         $n = $qb->getParameters()->count();
         $parameter = 'tqids' . $n;
 
-        if (!$descriptor->multiple) {
+        if ($descriptor->external) {
+            // the terms are rows of their own, the entity is named by its class and its id (as text)
+            $idField = $qb->getEntityManager()->getClassMetadata($class)->getSingleIdentifierFieldName();
+            $qb->andWhere(sprintf(
+                "EXISTS (SELECT %1\$s.id FROM %2\$s %1\$s WHERE %1\$s.targetClass = :%3\$s AND %1\$s.field = :%4\$s AND %1\$s.term IN (:%5\$s) AND %1\$s.targetId = CONCAT(%6\$s.%7\$s, ''))",
+                'ta' . $n,
+                TermAssignment::class,
+                $parameter . 'c',
+                $parameter . 'f',
+                $parameter,
+                $alias,
+                $idField,
+            ));
+            $qb->setParameter($parameter . 'c', $class)->setParameter($parameter . 'f', $descriptor->field);
+        } elseif (!$descriptor->multiple) {
             $qb->andWhere(sprintf('%s.%s IN (:%s)', $alias, $descriptor->field, $parameter));
         } else {
             $idField = $qb->getEntityManager()->getClassMetadata($class)->getSingleIdentifierFieldName();

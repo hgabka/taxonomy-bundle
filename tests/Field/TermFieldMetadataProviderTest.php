@@ -7,6 +7,7 @@ use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
 use Hgabka\TaxonomyBundle\Field\TermFieldDescriptor;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Article;
+use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Document;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
@@ -69,7 +70,7 @@ class TermFieldMetadataProviderTest extends OrmTestCase
     {
         $all = $this->fields->all();
 
-        self::assertEqualsCanonicalizing([Post::class, Article::class], array_keys($all));
+        self::assertEqualsCanonicalizing([Post::class, Article::class, Document::class], array_keys($all), 'with the entity that has external fields');
         self::assertSame([], $this->fields->problems());
     }
 

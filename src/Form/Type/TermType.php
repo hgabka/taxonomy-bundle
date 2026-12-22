@@ -159,6 +159,10 @@ class TermType extends AbstractType
         if (null !== $options['max']) {
             $attributes['data-sonata-select2-maximumSelectionLength'] = (string) $options['max'];
         }
+        if ($options['multiple'] && !isset($view->vars['attr']['data-placeholder']) && !isset($view->vars['attr']['placeholder'])) {
+            // the empty select of many terms says what it is for
+            $attributes['data-placeholder'] = $this->translator->trans($options['allow_create'] ? 'hg_taxonomy.form.placeholder_create' : 'hg_taxonomy.form.placeholder', [], 'messages');
+        }
         $view->vars['attr'] = array_replace($view->vars['attr'], $attributes);
 
         if (!isset($options['help']) && [] === $view->vars['choices']) {

@@ -20,7 +20,7 @@ class TaxonomyExtensionTest extends OrmTestCase
     private function render(string $template, array $context = []): string
     {
         $extension = new TaxonomyExtension(
-            new TermResolver($this->terms, $this->fields, $this->registry),
+            new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner),
             $this->terms,
             new TermQueryHelper($this->fields, $this->terms, $this->registry),
             $this->requests,

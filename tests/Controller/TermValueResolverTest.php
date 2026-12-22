@@ -20,7 +20,7 @@ class TermValueResolverTest extends OrmTestCase
     {
         parent::setUp();
 
-        $this->resolver = new TermValueResolver(new TermResolver($this->terms, $this->fields, $this->registry));
+        $this->resolver = new TermValueResolver(new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner));
     }
 
     private function argument(?string $type = Term::class, string $taxonomy = 'tags', string $parameter = 'slug'): ArgumentMetadata

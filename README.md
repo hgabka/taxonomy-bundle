@@ -198,6 +198,30 @@ hgabka_taxonomy_api:
 - Bővítés: egy `TermNormalizerInterface` implementáció (autoconfiguration, `hgabka_taxonomy.term_normalizer`) kulcsokat ad az elem alakjához (pl. ikon, szín); a bundle kulcsait nem írhatja felül.
 - **Az elemek az oldalak API-jában:** ha a node-bundle telepítve van, és a `hgabka_taxonomy.api.page_terms` be van kapcsolva (alapból igen), a node-bundle oldal API-jában (`PageNormalizeEvent`) egy olyan oldal, amelyen van `#[TermField]` mező, kap egy `terms` kulcsot: `{mező: [összefoglalók]}` (egyértékű mezőnél az összefoglaló vagy `null`). Máshová a `TermSerializer::serializeFor($entity, $field, $locale)` ad ugyanilyen alakot (pl. egy pagepart normalizerében).
 
+## Külső entitások (pl. `Media`): `external_fields`
+
+Más bundle entitására (pl. a média-bundle `Media`-ja) nem lehet `#[TermField]`-es property-t tenni. Ezeket a konfigban lehet elem mezővel ellátni, az elemek ilyenkor a `hg_taxonomy_term_assignment` táblába kerülnek (az entitás osztálya + azonosítója + a mező neve + az elem; az elemhez valódi külső kulcs tartozik, az entitáshoz nem):
+
+```yaml
+hgabka_taxonomy:
+    external_fields:
+        media_tags:
+            target: Hgabka\MediaBundle\Entity\Media
+            field: tags            # nem property, csak a mező neve
+            taxonomy: tags
+            max: 5                 # csak több elemes mezőnél
+            # multiple: false      # egy elemes mező
+            # allow_create: true   # alapból a taxonómia beállítása
+            # only_leaves: true
+            form_type: Hgabka\MediaBundle\Form\File\FileType   # ebbe a formba kerül be a mező
+```
+
+- A `form_type`-ba a bundle egy nem leképezett `TermType` mezőt tesz, a mentéskor az elemek az entitással együtt mentődnek (új entitásnál a flush után, amikor már van azonosítója). A `max`, `only_leaves` és az `allow_create` ugyanúgy érvényes, mint a property-s mezőknél. Ha nincs `form_type`, a mezőt kódból lehet kitölteni.
+- Kódból: `TermAssigner::get($media, 'tags')`, `assign($media, 'tags', $terms)` (nem flush-ol).
+- A lekérdezés, a Twig (`terms_of(media, 'tags')`), a használat-számláló, az egyesítés (merge) és a törlés ablak úgy kezeli, mint a property-s mezőket.
+- A törölt entitás elemei a törléssel (az entitás managerrel) együtt törlődnek. Ha az entitás más úton tűnt el (pl. SQL), a `bin/console hgabka:taxonomy:prune` törli a hozzárendeléseit (`--dry-run`: csak számolja). Jelzi még az olyan taxonómia elemeit, ami már nincs a konfigban, a kétszer létező gyökereket és a `max_depth`-nél mélyebb elemeket, ezekhez nem nyúl.
+- Az `external_fields` hibáit (ismeretlen taxonómia vagy osztály, kétszer megadott mező, `max` egy elemes mezőn) ugyanaz a `TermFieldCacheWarmer` jelzi, mint a `#[TermField]` hibáit.
+
 ## Fejlesztés
 
 ```bash

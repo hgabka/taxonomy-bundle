@@ -15,6 +15,8 @@ hg_taxonomy:
         entity: 'elem'
         sub_entity: 'alá tartozó elem'
     form:
+        placeholder: 'Válassz elemet…'
+        placeholder_create: 'Válassz vagy írj be egy újat…'
         empty_create: 'Ebben a taxonómiában még nincs elem: írj be egy címet, és létrejön.'
         empty: 'Ebben a taxonómiában még nincs elem.'
     help:

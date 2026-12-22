@@ -5,6 +5,7 @@ namespace Hgabka\TaxonomyBundle\Usage;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Entity\TermAssignment;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use InvalidArgumentException;
@@ -80,8 +81,14 @@ final readonly class TermMerger
                     continue;
                 }
 
-                $em = $this->doctrine->getManagerForClass($descriptor->class);
+                $em = $this->doctrine->getManagerForClass($descriptor->external ? TermAssignment::class : $descriptor->class);
                 if (!$em instanceof EntityManagerInterface) {
+                    continue;
+                }
+
+                if ($descriptor->external) {
+                    $moved += $this->moveAssignments($em, $descriptor->class, $descriptor->field, $from, $to);
+
                     continue;
                 }
 
@@ -92,6 +99,29 @@ final readonly class TermMerger
         }
 
         $this->terms->delete($from);
+
+        return $moved;
+    }
+
+    /**
+     * The terms of an external field: the rows of the term are given to the other term (an entity that has both keeps the
+     * other one only).
+     *
+     * @param class-string $class
+     */
+    private function moveAssignments(EntityManagerInterface $em, string $class, string $field, Term $from, Term $to): int
+    {
+        $repository = $em->getRepository(TermAssignment::class);
+        $moved = 0;
+        foreach ($repository->findBy(['targetClass' => $class, 'field' => $field, 'term' => $from]) as $row) {
+            if (null !== $repository->findOneBy(['targetClass' => $class, 'field' => $field, 'targetId' => $row->getTargetId(), 'term' => $to])) {
+                $em->remove($row);
+            } else {
+                $row->setTerm($to);
+            }
+            ++$moved;
+        }
+        $em->flush();
 
         return $moved;
     }

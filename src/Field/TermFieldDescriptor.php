@@ -16,6 +16,8 @@ final readonly class TermFieldDescriptor
      * @param string       $taxonomy the code of the taxonomy
      * @param bool         $multiple does it hold many terms (a collection) or one
      * @param null|int     $max      the most terms, null: no limit (always null for a field of one term)
+     * @param bool         $external the entity has no property for it: the terms are kept as TermAssignment rows (see the
+     *                               external_fields configuration)
      */
     public function __construct(
         public string $class,
@@ -25,6 +27,7 @@ final readonly class TermFieldDescriptor
         public ?int $max,
         public ?bool $allowCreate,
         public bool $onlyLeaves,
+        public bool $external = false,
     ) {
     }
 

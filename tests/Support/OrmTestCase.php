@@ -13,9 +13,12 @@ use Gedmo\Tree\TreeListener;
 use Hgabka\Doctrine\Translatable\EventListener\TranslatableListener;
 use Hgabka\Doctrine\Translatable\Mapping\Driver\AttributeDriver;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\EventListener\TermAssignmentListener;
 use Hgabka\TaxonomyBundle\EventListener\TermDefinitionListener;
 use Hgabka\TaxonomyBundle\EventListener\TermSlugListener;
+use Hgabka\TaxonomyBundle\External\TermAssigner;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
+use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Document;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
@@ -49,6 +52,8 @@ abstract class OrmTestCase extends TestCase
     protected ManagerRegistry $registry;
 
     protected TermCreator $creator;
+
+    protected TermAssigner $assigner;
 
     protected TermUsageCounter $usage;
 
@@ -86,7 +91,8 @@ abstract class OrmTestCase extends TestCase
             'categories' => ['max_depth' => null],
         ]);
         $this->terms = new TermRepository($this->em, $this->taxonomies);
-        $this->fields = new TermFieldMetadataProvider($registry, $this->taxonomies);
+        $this->assigner = new TermAssigner($registry);
+        $this->fields = new TermFieldMetadataProvider($registry, $this->taxonomies, $this->externalFields());
         $this->slugger = new TermSlugger($this->em, $this->terms);
         $this->usage = new TermUsageCounter($this->fields, $this->registry);
         $this->merger = new TermMerger($this->fields, $this->terms, $this->registry);
@@ -98,6 +104,21 @@ abstract class OrmTestCase extends TestCase
         // like in a project: the slugs are made when the terms are saved
         $events->addEventListener([Events::preFlush], new TermSlugListener($this->slugger));
         $events->addEventListener([Events::postLoad], new TermDefinitionListener($this->taxonomies));
+        // the terms of the entities that have external fields: given after the flush, taken with a deleted entity
+        $events->addEventListener([Events::onFlush, Events::postFlush], new TermAssignmentListener($this->assigner, $this->fields));
+    }
+
+    /**
+     * The external fields of the test: the terms of a Document are not properties of it.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function externalFields(): array
+    {
+        return [
+            ['target' => Document::class, 'field' => 'tags', 'taxonomy' => 'tags', 'multiple' => true, 'max' => 3, 'allow_create' => true],
+            ['target' => Document::class, 'field' => 'category', 'taxonomy' => 'categories', 'multiple' => false],
+        ];
     }
 
     /**

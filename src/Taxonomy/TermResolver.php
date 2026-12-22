@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\External\TermAssigner;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use InvalidArgumentException;
@@ -23,6 +24,7 @@ final readonly class TermResolver
         private TermRepository $terms,
         private TermFieldMetadataProvider $fields,
         private ManagerRegistry $doctrine,
+        private TermAssigner $assigner,
     ) {
     }
 
@@ -97,6 +99,12 @@ final readonly class TermResolver
     {
         $class = $this->classOf($entity);
         $descriptor = $this->fields->getField($class, $field);
+
+        if ($descriptor->external) {
+            $terms = $this->assigner->get($entity, $field);
+
+            return $descriptor->multiple ? $terms : array_slice($terms, 0, 1);
+        }
 
         $em = $this->doctrine->getManagerForClass($class);
         if (!$em instanceof EntityManagerInterface) {

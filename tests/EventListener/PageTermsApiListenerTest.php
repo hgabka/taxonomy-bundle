@@ -14,7 +14,7 @@ class PageTermsApiListenerTest extends OrmTestCase
 {
     private function listener(): PageTermsApiListener
     {
-        $resolver = new TermResolver($this->terms, $this->fields, $this->registry);
+        $resolver = new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner);
 
         return new PageTermsApiListener($this->fields, new TermSerializer($this->terms, $resolver, $this->taxonomies, new IdentityTranslator()));
     }

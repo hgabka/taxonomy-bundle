@@ -23,7 +23,7 @@ class TermApiControllerTest extends OrmTestCase
         parent::setUp();
 
         $utils = new HgabkaUtils(new Container(new ParameterBag(['requiredlocales' => 'hu|en', 'defaultlocale' => 'hu', 'locale' => 'hu'])));
-        $resolver = new TermResolver($this->terms, $this->fields, $this->registry);
+        $resolver = new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner);
         $this->controller = new TermApiController(
             new TermSerializer($this->terms, $resolver, $this->taxonomies, new IdentityTranslator()),
             $resolver,
