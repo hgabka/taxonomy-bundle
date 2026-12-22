@@ -6,6 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Hgabka\Doctrine\Translatable\Annotation as Hgabka;
 use Hgabka\Doctrine\Translatable\Entity\TranslationTrait;
 use Hgabka\Doctrine\Translatable\TranslationInterface;
+use Hgabka\TaxonomyBundle\Validator\Constraint\UniqueTermSlug;
 
 /**
  * The title and the slug of a term in a language. The slug is unique in a taxonomy and a language (the code of the
@@ -17,6 +18,7 @@ use Hgabka\Doctrine\Translatable\TranslationInterface;
 #[ORM\Table(name: 'hg_taxonomy_term_translation')]
 #[ORM\UniqueConstraint(name: 'uniq_taxonomy_term_slug', columns: ['taxonomy', 'locale', 'slug'])]
 #[ORM\HasLifecycleCallbacks]
+#[UniqueTermSlug]
 class TermTranslation implements TranslationInterface
 {
     /**

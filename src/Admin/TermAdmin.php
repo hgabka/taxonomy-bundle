@@ -2,18 +2,23 @@
 
 namespace Hgabka\TaxonomyBundle\Admin;
 
+use A2lix\TranslationFormBundle\Form\Type\TranslationsType;
 use Hgabka\TaxonomyBundle\Controller\TermController;
 use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\TaxonomyBundle\Form\TermFormOptions;
+use Hgabka\TaxonomyBundle\Form\Type\TermParentType;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\UtilsBundle\Admin\NestedTreeAdmin;
+use Hgabka\UtilsBundle\Form\Type\StaticControlType;
 use LogicException;
 use Override;
 use Sonata\AdminBundle\Form\FormMapper;
 use Sonata\AdminBundle\Route\RouteCollectionInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
@@ -40,8 +45,13 @@ class TermAdmin extends NestedTreeAdmin
 
     private ?TermRepository $termRepository = null;
 
+    private ?TermFormOptions $formOptions = null;
+
     /** @var null|list<int> the ids of the hidden roots of the trees */
     private ?array $rootIds = null;
+
+    /** the form that is being built is the one of the "new subterm" modal */
+    private bool $subForm = false;
 
     #[Required]
     public function setTaxonomyAccess(TaxonomyAccess $taxonomyAccess): void
@@ -53,6 +63,12 @@ class TermAdmin extends NestedTreeAdmin
     public function setTaxonomies(TaxonomyRegistry $taxonomies): void
     {
         $this->taxonomies = $taxonomies;
+    }
+
+    #[Required]
+    public function setFormOptions(TermFormOptions $formOptions): void
+    {
+        $this->formOptions = $formOptions;
     }
 
     #[Required]
@@ -137,6 +153,21 @@ class TermAdmin extends NestedTreeAdmin
     }
 
     /**
+     * The form of the "new subterm" modal has no parent field: the parent is the term the modal was opened on.
+     */
+    #[Override]
+    public function getSubFormBuilder(): FormBuilderInterface
+    {
+        $this->subForm = true;
+
+        try {
+            return parent::getSubFormBuilder();
+        } finally {
+            $this->subForm = false;
+        }
+    }
+
+    /**
      * A term needs its taxonomy when it is made: it is the one of the term the page is on (the selected one, or the
      * parent of the new one), or the one the page was asked for.
      */
@@ -197,10 +228,39 @@ class TermAdmin extends NestedTreeAdmin
     #[Override]
     protected function configureFormFields(FormMapper $form): void
     {
+        $term = $this->getSubject();
+
+        // the root stands for the taxonomy, there is nothing to edit in it
+        if ($term->isRoot() && null !== $term->getId()) {
+            $form->add('taxonomy_name', StaticControlType::class, [
+                'label' => 'hg_taxonomy.label.taxonomy',
+                'mapped' => false,
+                'html' => htmlspecialchars($this->taxonomyName($term->getTaxonomy())),
+            ]);
+
+            return;
+        }
+
+        $form->add('translations', TranslationsType::class, $this->formOptions?->translations() ?? throw new LogicException('The form options of the terms are not injected.'));
         $form->add('online', CheckboxType::class, [
             'label' => 'hg_taxonomy.label.online',
             'required' => false,
         ]);
+
+        if (!$this->subForm && $this->hasLevels($term)) {
+            $form->add('parent', TermParentType::class, [
+                'label' => 'hg_taxonomy.label.parent',
+                'term' => $term,
+            ]);
+        }
+    }
+
+    /**
+     * Does the taxonomy of the term have levels (a flat list has none: its terms are all under the root)?
+     */
+    private function hasLevels(Term $term): bool
+    {
+        return null !== $this->taxonomies && $this->taxonomies->has($term->getTaxonomy()) && $this->taxonomies->get($term->getTaxonomy())->isHierarchical();
     }
 
     /**

@@ -4,6 +4,11 @@ hg_taxonomy:
         term: 'Termin'
         empty: 'Ebben a taxonómiában (%taxonomy%) még nincs termin, és nincs jogod az elsőt létrehozni.'
     label:
+        taxonomy: 'Taxonómia'
+        title: 'Cím'
+        slug: 'Slug'
+        parent: 'Szülő'
+        top_level: 'Legfelső szint'
         online: 'Elérhető'
     term:
         offline: offline
@@ -11,3 +16,5 @@ hg_taxonomy:
         sub_entity: 'alá tartozó termin'
     form:
         empty: 'Ebben a taxonómiában még nincs termin.'
+    help:
+        slug: 'Üresen hagyva a címből generálódik, és később nem változik, ha a cím módosul.'

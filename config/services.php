@@ -16,7 +16,7 @@ return static function (ContainerConfigurator $container): void {
     ;
 
     $services->load('Hgabka\\TaxonomyBundle\\', '../src/')
-        ->exclude('../src/{Admin,Entity,Exception,Taxonomy/TaxonomyDefinition.php,Taxonomy/TaxonomyRegistry.php,Field/TermFieldDescriptor.php,Validator/Constraint/TermField.php,Validator/Constraint/TermDepth.php,HgabkaTaxonomyBundle.php}')
+        ->exclude('../src/{Admin,Entity,Exception,Taxonomy/TaxonomyDefinition.php,Taxonomy/TaxonomyRegistry.php,Field/TermFieldDescriptor.php,Validator/Constraint/TermField.php,Validator/Constraint/TermDepth.php,Validator/Constraint/TermTitled.php,Validator/Constraint/UniqueTermSlug.php,HgabkaTaxonomyBundle.php}')
     ;
 
     $services->set(TaxonomyAccess::class)

@@ -4,6 +4,11 @@ hg_taxonomy:
         term: 'Term'
         empty: 'There are no terms in this taxonomy (%taxonomy%) yet, and you may not create the first one.'
     label:
+        taxonomy: 'Taxonomy'
+        title: 'Title'
+        slug: 'Slug'
+        parent: 'Parent'
+        top_level: 'Top level'
         online: 'Online'
     term:
         offline: offline
@@ -11,3 +16,5 @@ hg_taxonomy:
         sub_entity: 'subterm'
     form:
         empty: 'There are no terms in this taxonomy yet.'
+    help:
+        slug: 'Left empty it is made from the title, and it does not change when the title does.'

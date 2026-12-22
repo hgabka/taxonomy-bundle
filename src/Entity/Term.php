@@ -10,9 +10,11 @@ use Hgabka\Doctrine\Translatable\Annotation as Hgabka;
 use Hgabka\Doctrine\Translatable\TranslatableInterface;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermDepth;
+use Hgabka\TaxonomyBundle\Validator\Constraint\TermTitled;
 use Hgabka\UtilsBundle\Entity\AbstractNestedTreeEntity;
 use Hgabka\UtilsBundle\Traits\NestedTreeFieldsTrait;
 use Hgabka\UtilsBundle\Traits\TranslatableTrait;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * A term (a category, a tag) of a taxonomy. The terms of a taxonomy are a tree of their own: under a hidden root term
@@ -29,6 +31,7 @@ use Hgabka\UtilsBundle\Traits\TranslatableTrait;
 #[ORM\Index(name: 'idx_taxonomy_term_online', columns: ['taxonomy', 'online'])]
 #[Gedmo\Tree(type: 'nested')]
 #[TermDepth]
+#[TermTitled]
 class Term extends AbstractNestedTreeEntity implements TranslatableInterface
 {
     use NestedTreeFieldsTrait {
@@ -44,6 +47,7 @@ class Term extends AbstractNestedTreeEntity implements TranslatableInterface
      * @var Collection<int|string, TermTranslation>
      */
     #[Hgabka\Translations(targetEntity: TermTranslation::class)]
+    #[Assert\Valid]
     protected Collection $translations;
 
     /** the code of the taxonomy (hgabka_taxonomy.taxonomies), the same on every term of a tree, never changed */

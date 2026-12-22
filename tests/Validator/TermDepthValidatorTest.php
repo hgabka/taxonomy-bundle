@@ -4,12 +4,8 @@ namespace Hgabka\TaxonomyBundle\Tests\Validator;
 
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Taxonomy\TermDepthRule;
+use Hgabka\TaxonomyBundle\Tests\Support\BundleValidatorFactory;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
-use Hgabka\TaxonomyBundle\Validator\Constraint\TermDepthValidator;
-use Symfony\Component\Validator\Constraint;
-use Symfony\Component\Validator\ConstraintValidatorFactoryInterface;
-use Symfony\Component\Validator\ConstraintValidatorInterface;
-use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -23,23 +19,7 @@ class TermDepthValidatorTest extends OrmTestCase
     {
         parent::setUp();
 
-        $rule = new TermDepthRule($this->taxonomies, $this->terms);
-        $this->validator = Validation::createValidatorBuilder()
-            ->enableAttributeMapping()
-            ->setConstraintValidatorFactory(new class($rule) implements ConstraintValidatorFactoryInterface {
-                public function __construct(private readonly TermDepthRule $rule)
-                {
-                }
-
-                public function getInstance(Constraint $constraint): ConstraintValidatorInterface
-                {
-                    $class = $constraint->validatedBy();
-
-                    return TermDepthValidator::class === $class ? new TermDepthValidator($this->rule) : new $class();
-                }
-            })
-            ->getValidator()
-        ;
+        $this->validator = BundleValidatorFactory::validator($this->terms, $this->taxonomies);
     }
 
     public function testANewTermUnderATopTermOfATwoLevelTreeIsValid(): void

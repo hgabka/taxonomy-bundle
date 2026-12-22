@@ -7,3 +7,6 @@ hg_taxonomy:
         too_deep: 'The term "{{ term }}" cannot be put there: the taxonomy has at most {{ max }} levels.'
         parent_taxonomy: 'The parent is not of this taxonomy ({{ taxonomy }}).'
         parent_descendant: 'The term "{{ term }}" cannot go into itself or under its own subterms.'
+        title_required: 'The title is needed in at least one language.'
+        slug_taken: '{{ slug }} is the slug of another term of this taxonomy in this language.'
+        slug_format: 'The slug is lower case letters and digits with dashes between them (e.g. beauty-care).'

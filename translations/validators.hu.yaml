@@ -7,3 +7,6 @@ hg_taxonomy:
         too_deep: 'A(z) „{{ term }}” termin nem helyezhető ide: a taxonómia legfeljebb {{ max }} szintű.'
         parent_taxonomy: 'A szülő nem ebből a taxonómiából való ({{ taxonomy }}).'
         parent_descendant: 'A(z) „{{ term }}” termin nem kerülhet saját magába vagy a saját alkategóriái alá.'
+        title_required: 'Legalább egy nyelven meg kell adni a címet.'
+        slug_taken: 'A(z) {{ slug }} már egy másik terminé ebben a taxonómiában és nyelven.'
+        slug_format: 'A slug kisbetűből és számból áll, kötőjellel elválasztva (pl. szepseg-apolas).'

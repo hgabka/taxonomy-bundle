@@ -102,6 +102,10 @@ A jogosultságot az admin szokásos Sonata szerepei adják (`ROLE_HG_TAXONOMY_AD
 
 **Mélység:** a `#[TermDepth]` constraint a `Term`-en (és a `TermDepthRule`) szerveroldalon őrzi, hogy a termin szülője ugyanabból a taxonómiából való, nem a termin saját részfájában van, és a termin a leszármazottaival együtt nem megy mélyebbre, mint a taxonómia `max_depth`-je. Az átmozgatást (`reorderAction`) is ellenőrzi: szabálytalan mozgatásra `422` és hibaüzenet, az utils-bundle 8.17.2-től a fa-szerkesztő ezt kiírja és újratölti a fát (előtte a csomópont a felületen odébb maradt, amíg az oldalt újra nem töltötték).
 
+**A termin szerkesztő formja:** a `TermAdmin` formján a cím és a slug nyelvenként, fülekkel (a2lix `TranslationsType`; egy nyelvnél nincs fül, ezt az utils-bundle widgetje adja), az `online` jelző, és többszintű taxonómiánál a szülő (`TermParentType`: ugyanabból a taxonómiából, a termin és a leszármazottai nélkül, a legfelső szint a gyökér, és csak olyan szülő, amely mellett a termin részfástul a `max_depth`-en belül marad). Az "új alá tartozó termin" ablakban a szülő mező nincs, a szülő a megnyitott termin. Lapos taxonómiánál a termin a gyökér alá kerül. A gyökér szerkesztő formján csak a taxonómia neve látszik.
+
+Validáció: legalább egy nyelven cím kell (`#[TermTitled]`), a slug kisbetű, szám és kötőjel (`^[a-z0-9]+(-[a-z0-9]+)*$`), és taxonómián és nyelven belül egyedi (`#[UniqueTermSlug]`, a hiba az adott nyelv slug mezőjén jelenik meg). Üres slugot a `TermSlugListener` generál mentéskor.
+
 **Törlés:** a törölt termin gyerekei nem vesznek el, a törölt termin helyére kerülnek (`removeFromTree`); a fordításai az adatbázis kulcs `ON DELETE CASCADE`-jével mennek.
 
 A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
