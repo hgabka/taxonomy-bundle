@@ -20,6 +20,8 @@ use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Taxonomy\TermCreator;
+use Hgabka\TaxonomyBundle\Usage\TermMerger;
+use Hgabka\TaxonomyBundle\Usage\TermUsageCounter;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use Metadata\MetadataFactory;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +49,10 @@ abstract class OrmTestCase extends TestCase
     protected ManagerRegistry $registry;
 
     protected TermCreator $creator;
+
+    protected TermUsageCounter $usage;
+
+    protected TermMerger $merger;
 
     protected RequestStack $requests;
 
@@ -82,6 +88,8 @@ abstract class OrmTestCase extends TestCase
         $this->terms = new TermRepository($this->em, $this->taxonomies);
         $this->fields = new TermFieldMetadataProvider($registry, $this->taxonomies);
         $this->slugger = new TermSlugger($this->em, $this->terms);
+        $this->usage = new TermUsageCounter($this->fields, $this->registry);
+        $this->merger = new TermMerger($this->fields, $this->terms, $this->registry);
         $this->requests = new RequestStack();
         $request = new Request();
         $request->setLocale('hu');

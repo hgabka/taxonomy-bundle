@@ -92,4 +92,21 @@ class TermAdminTreeTest extends OrmTestCase
         self::assertSame('taxonomy.sections', $admin->toString($root));
         self::assertSame('Blog', $admin->toString($term));
     }
+
+    public function testTheTreeShowsHowManyPlacesATermIsUsedIn(): void
+    {
+        $admin = $this->admin();
+        $admin->setUsageCounts([7 => 3]);
+
+        self::assertSame('Parfüm (3)', $admin->toStringInTree($this->node()));
+        self::assertSame('Parfüm', $admin->toStringInTree($this->node(['id' => 8])), 'a term that is not used has no number');
+    }
+
+    public function testTheMergeNeedsTheDeleteRight(): void
+    {
+        $mapping = new \ReflectionMethod(TermAdmin::class, 'getAccessMapping');
+
+        self::assertSame('DELETE', $mapping->invoke($this->admin())['merge']);
+        self::assertSame('REORDER', $mapping->invoke($this->admin())['reorder'], 'what the tree editor has stays');
+    }
 }

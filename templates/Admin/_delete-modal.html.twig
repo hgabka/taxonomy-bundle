@@ -1,0 +1,60 @@
+{# Deleting a term: where it is used, the delete, and the merge into another term (the uses move there). #}
+<div id="term-delete-modal" class="modal fade">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <button class="close" data-dismiss="modal">
+                    <i class="fa fa-times"></i>
+                </button>
+                <h3>{{ 'hg_taxonomy.delete.title'|trans }}</h3>
+            </div>
+
+            <div class="modal-body">
+                <p>{{ 'hg_taxonomy.delete.confirm'|trans({'%name%': admin.toString(object)}) }}</p>
+                <p class="text-muted">{{ 'hg_taxonomy.delete.children'|trans }}</p>
+
+                {% if usages|default([])|length > 0 %}
+                    <div class="alert alert-warning" id="term-usage">
+                        <strong>{{ 'hg_taxonomy.usage.total'|trans({'%count%': usage_total}) }}</strong>
+                        <ul>
+                            {% for usage in usages %}
+                                <li>{{ usage.entityName }} · {{ usage.field }}: {{ usage.count }}</li>
+                            {% endfor %}
+                        </ul>
+                        {{ 'hg_taxonomy.usage.warning'|trans }}
+                    </div>
+                {% else %}
+                    <p class="text-muted">{{ 'hg_taxonomy.usage.none'|trans }}</p>
+                {% endif %}
+
+                {% if merge_targets|default([])|length > 0 and admin.hasRoute('merge') %}
+                    <hr>
+                    <form method="post" action="{{ admin.generateObjectUrl('merge', object) }}" id="term-merge-form">
+                        <input type="hidden" name="_sonata_csrf_token" value="{{ merge_token }}">
+                        <h4>{{ 'hg_taxonomy.merge.title'|trans }}</h4>
+                        <p class="text-muted">{{ 'hg_taxonomy.merge.help'|trans }}</p>
+                        <div class="form-group">
+                            <label for="term-merge-target">{{ 'hg_taxonomy.merge.target'|trans }}</label>
+                            <select name="target" id="term-merge-target" class="form-control" data-sonata-select2="false" required>
+                                {% for target in merge_targets %}
+                                    <option value="{{ target.id }}">{{ target.optionLabel }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-warning btn--raise-on-hover">{{ 'hg_taxonomy.merge.submit'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="modal-footer">
+                <a href="{{ admin.generateObjectUrl('delete', object) }}" class="js-add-app-loading btn btn-danger btn--raise-on-hover">
+                    {{ 'hg_taxonomy.delete.submit'|trans }}
+                </a>
+                <button type="button" class="btn btn-default btn--raise-on-hover" data-dismiss="modal">
+                    {{ 'hg_taxonomy.delete.cancel'|trans }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

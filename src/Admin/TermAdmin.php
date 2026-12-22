@@ -50,6 +50,9 @@ class TermAdmin extends NestedTreeAdmin
     /** @var null|list<int> the ids of the hidden roots of the trees */
     private ?array $rootIds = null;
 
+    /** @var array<int, int> term id => in how many places it is used (for the labels of the tree) */
+    private array $usageCounts = [];
+
     /** the form that is being built is the one of the "new subterm" modal */
     private bool $subForm = false;
 
@@ -75,6 +78,16 @@ class TermAdmin extends NestedTreeAdmin
     public function setTermRepository(TermRepository $termRepository): void
     {
         $this->termRepository = $termRepository;
+    }
+
+    /**
+     * How many places the terms are used in (term id => count): the tree shows it next to the title.
+     *
+     * @param array<int, int> $usageCounts
+     */
+    public function setUsageCounts(array $usageCounts): void
+    {
+        $this->usageCounts = $usageCounts;
     }
 
     /**
@@ -107,8 +120,10 @@ class TermAdmin extends NestedTreeAdmin
 
         $titles = is_array($node['titles'] ?? null) ? $node['titles'] : [];
         $locale = $this->hasRequest() ? $this->getRequest()->getLocale() : null;
+        $title = (string) (null !== $locale && isset($titles[$locale]) ? $titles[$locale] : (reset($titles) ?: '#' . ($node['id'] ?? '?')));
+        $uses = $this->usageCounts[(int) ($node['id'] ?? 0)] ?? 0;
 
-        return (string) (null !== $locale && isset($titles[$locale]) ? $titles[$locale] : (reset($titles) ?: '#' . ($node['id'] ?? '?')));
+        return $uses > 0 ? sprintf('%s (%d)', $title, $uses) : $title;
     }
 
     /**
@@ -225,6 +240,18 @@ class TermAdmin extends NestedTreeAdmin
         $collection->remove('show');
         $collection->remove('export');
         $collection->remove('batch');
+
+        // delete a term and move where it is used to another one
+        $collection->add('merge', '{id}/merge');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    #[Override]
+    protected function getAccessMapping(): array
+    {
+        return [...parent::getAccessMapping(), 'merge' => 'DELETE'];
     }
 
     #[Override]

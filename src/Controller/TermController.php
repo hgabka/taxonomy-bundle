@@ -3,12 +3,16 @@
 namespace Hgabka\TaxonomyBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
+use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Repository\TermRepository;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRoots;
 use Hgabka\TaxonomyBundle\Taxonomy\TermDepthRule;
+use Hgabka\TaxonomyBundle\Usage\TermMerger;
+use Hgabka\TaxonomyBundle\Usage\TermUsage;
+use Hgabka\TaxonomyBundle\Usage\TermUsageCounter;
 use Hgabka\UtilsBundle\Controller\NestedTreeCRUDController;
 use Hgabka\UtilsBundle\Helper\RequestHelper;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -30,6 +34,8 @@ class TermController extends NestedTreeCRUDController
         private readonly TermRepository $terms,
         private readonly TermDepthRule $depthRule,
         private readonly TranslatorInterface $translator,
+        private readonly TermUsageCounter $usage,
+        private readonly TermMerger $merger,
     ) {
         parent::__construct($doctrine);
     }
@@ -74,6 +80,78 @@ class TermController extends NestedTreeCRUDController
         }
 
         return parent::reorderAction($request);
+    }
+
+    /**
+     * Deletes a term and moves where it is used to another term of the taxonomy (the target, posted from the delete
+     * modal): the fields that held the term hold the target, the children of the term go up, the term is deleted.
+     */
+    public function mergeAction(Request $request): Response
+    {
+        $id = RequestHelper::get($request, $this->admin->getIdParameter());
+        $from = $this->terms->find((int) $id);
+        if (!$from instanceof Term || $from->isRoot()) {
+            throw $this->createNotFoundException('There is no such term.');
+        }
+
+        $this->admin->checkAccess('merge', $from);
+        $back = new RedirectResponse($this->admin->generateUrl('list', [$this->admin->getIdParameter() => $from->getId()]));
+
+        if (!$request->isMethod('POST')) {
+            return $back;
+        }
+
+        $this->validateCsrfToken($request, 'sonata.merge');
+
+        $to = $this->terms->find((int) RequestHelper::get($request, 'target'));
+        if (!$to instanceof Term) {
+            $this->addFlash('sonata_flash_error', $this->translator->trans('hg_taxonomy.merge.error.target', [], 'messages'));
+
+            return $back;
+        }
+
+        $violation = $this->merger->violation($from, $to);
+        if (null !== $violation) {
+            $this->addFlash('sonata_flash_error', $this->translator->trans($violation, [], 'messages'));
+
+            return $back;
+        }
+
+        $fromTitle = (string) $from;
+        $moved = $this->merger->merge($from, $to);
+        $this->addFlash('sonata_flash_success', $this->translator->trans('hg_taxonomy.merge.success', ['%count%' => $moved, '%from%' => $fromTitle, '%target%' => (string) $to], 'messages'));
+
+        return new RedirectResponse($this->admin->generateUrl('list', [$this->admin->getIdParameter() => $to->getId()]));
+    }
+
+    /**
+     * The tree editor of the utils bundle is shown with the template of the taxonomy bundle: the tree has the number of
+     * uses next to the terms, the term says where it is used, and its delete modal can merge.
+     *
+     * @param array<string, mixed> $parameters
+     */
+    protected function render(string $view, array $parameters = [], ?Response $response = null): Response
+    {
+        $object = $parameters['object'] ?? null;
+        if ('@HgabkaUtils/Admin/NestedTree/list.html.twig' === $view && $object instanceof Term) {
+            if ($this->admin instanceof TermAdmin) {
+                $this->admin->setUsageCounts($this->usage->countAll($object->getTaxonomy()));
+            }
+
+            $usages = $this->usage->usages($object);
+            $view = '@HgabkaTaxonomy/Admin/list.html.twig';
+            $parameters += [
+                'usages' => $usages,
+                'usage_total' => array_sum(array_map(static fn (TermUsage $usage): int => $usage->count, $usages)),
+                'merge_targets' => $object->isRoot() ? [] : array_values(array_filter(
+                    $this->terms->findByTaxonomy($object->getTaxonomy(), null, false),
+                    static fn (Term $term): bool => $term->getId() !== $object->getId(),
+                )),
+                'merge_token' => $this->getCsrfToken('sonata.merge'),
+            ];
+        }
+
+        return parent::render($view, $parameters, $response);
     }
 
     /**

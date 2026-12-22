@@ -53,8 +53,9 @@ final readonly class TermAccessListener
         }
 
         $ids = [];
-        // the page ("id"), the parent of a new term ("parent"), the terms that are moved ("nodes" and their new parents)
-        foreach (['id', 'parent', 'nodes'] as $name) {
+        // the page ("id"), the parent of a new term ("parent"), the terms that are moved ("nodes" and their new parents), the term
+        // a term is merged into ("target")
+        foreach (['id', 'parent', 'nodes', 'target'] as $name) {
             $value = $this->value($request, $name);
             foreach (is_array($value) ? [...array_keys($value), ...array_values($value)] : [$value] as $item) {
                 if (is_scalar($item) && ctype_digit((string) $item) && (int) $item > 0) {

@@ -1,0 +1,30 @@
+{# The tree editor of the utils bundle, with what a term needs: where it is used, and the delete that can merge. #}
+{% extends '@HgabkaUtils/Admin/NestedTree/list.html.twig' %}
+
+{% block page_header_addition %}
+    {% if usage_total|default(0) > 0 %}<small class="text-muted">{{ 'hg_taxonomy.usage.total'|trans({'%count%': usage_total}) }}</small>{% endif %}
+{% endblock %}
+
+{# the same buttons as the utils bundle has, the delete one opens the delete (and merge) modal of the terms #}
+{% block actions %}
+    {% if object.canHaveChildren and admin.hasAccess('create') %}
+        <button class="btn btn-default btn--raise-on-hover" data-target="#addsub-modal" data-toggle="modal" type="button">
+            <span class="large-screen">{{ 'hg_utils.nested_tree.subcreate'|trans({'%subentity%': admin.subEntityName(app.request.locale)|capitalize}) }}</span>
+            <span class="small-screen">{{ 'hg_utils.nested_tree.subnew'|trans({'%subentity%': admin.subEntityName(app.request.locale)|lower}) }} <i class="fa fa-folder-o btn__icon-folder"></i></span>
+        </button>
+    {% endif %}
+    {% if object.deleteable and admin.hasAccess('delete', object) %}
+        <button class="btn btn-default btn--raise-on-hover" data-target="#term-delete-modal" data-toggle="modal" type="button">
+            <span class="large-screen">{{ 'hg_utils.nested_tree.delete'|trans({'%entity%': admin.entityName(app.request.locale)|capitalize}) }}</span>
+            <span class="small-screen">{{ 'action.delete'|trans([], 'SonataAdminBundle') }} <i class="fa fa-folder-o btn__icon-folder"></i></span>
+        </button>
+    {% endif %}
+{% endblock %}
+
+{% block admin_content %}
+    {{ parent() }}
+
+    {% if object.deleteable and admin.hasAccess('delete', object) %}
+        {% include '@HgabkaTaxonomy/Admin/_delete-modal.html.twig' %}
+    {% endif %}
+{% endblock %}

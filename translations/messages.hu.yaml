@@ -19,3 +19,25 @@ hg_taxonomy:
         empty: 'Ebben a taxonómiában még nincs elem.'
     help:
         slug: 'Üresen hagyva a címből generálódik, és később nem változik, ha a cím módosul.'
+    delete:
+        title: 'Elem törlése'
+        confirm: 'Biztosan törlöd a(z) „%name%” elemet?'
+        children: 'Az alá tartozó elemek nem vesznek el: a törölt elem helyére kerülnek.'
+        submit: 'Törlés'
+        cancel: 'Mégsem'
+    usage:
+        total: 'Összesen %count% helyen használt.'
+        none: 'Ez az elem sehol nincs használatban.'
+        warning: 'Törlés után ezekről a helyekről lekerül.'
+    merge:
+        title: 'Áthelyezés egy másik elemre'
+        help: 'A hivatkozások a kiválasztott elemre kerülnek, ez az elem törlődik.'
+        target: 'Ide kerüljenek a hivatkozások'
+        submit: 'Áthelyezés és törlés'
+        success: '%count% hivatkozás átkerült a(z) „%target%” elemre, a(z) „%from%” elem törölve.'
+        error:
+            target: 'Válassz egy elemet, amelyre a hivatkozások kerülnek.'
+            same: 'Az elem nem helyezhető át önmagára.'
+            root: 'A taxonómia gyökere nem vonható össze.'
+            taxonomy: 'Csak ugyanannak a taxonómiának az elemére lehet áthelyezni.'
+            not_leaf: 'Az elemnek vannak alkategóriái, de van olyan mező, amely csak a legalsó szintű elemet fogadja.'

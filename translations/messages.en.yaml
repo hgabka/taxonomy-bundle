@@ -19,3 +19,25 @@ hg_taxonomy:
         empty: 'There are no terms in this taxonomy yet.'
     help:
         slug: 'Left empty it is made from the title, and it does not change when the title does.'
+    delete:
+        title: 'Delete the term'
+        confirm: 'Do you really want to delete "%name%"?'
+        children: 'The terms below it are not lost: they take its place.'
+        submit: 'Delete'
+        cancel: 'Cancel'
+    usage:
+        total: 'Used in %count% places.'
+        none: 'This term is not used anywhere.'
+        warning: 'After the delete it is taken off these places.'
+    merge:
+        title: 'Move to another term'
+        help: 'Where this term is used the chosen term is used instead, and this term is deleted.'
+        target: 'Where the uses go'
+        submit: 'Move and delete'
+        success: '%count% uses moved to "%target%", "%from%" is deleted.'
+        error:
+            target: 'Choose the term the uses go to.'
+            same: 'A term cannot be moved to itself.'
+            root: 'The root of a taxonomy cannot be merged.'
+            taxonomy: 'It can only be moved to a term of the same taxonomy.'
+            not_leaf: 'The term has subterms, and there is a field that only takes the lowest level.'

@@ -26,6 +26,8 @@ class TermControllerReorderTest extends OrmTestCase
             $this->terms,
             new TermDepthRule($this->taxonomies, $this->terms),
             new IdentityTranslator(),
+            $this->usage,
+            $this->merger,
         );
     }
 

@@ -144,6 +144,8 @@ Validáció: legalább egy nyelven cím kell (`#[TermTitled]`), a slug kisbetű,
 
 **Törlés:** a törölt elem gyerekei nem vesznek el: a Sonata admin az entitás-kezelővel töröl, és a szülő oszlop adatbázis-kulcsa a teljes részfát elvinné, ezért a `TermController::preDelete()` előbb a `TermRepository::liftChildren()`-nel a törölt elem helyére (a szülője alá) emeli a gyerekeket. A fordítások az adatbázis kulcs `ON DELETE CASCADE`-jével mennek.
 
+**Használat és áthelyezés (merge):** a `TermUsageCounter` megszámolja, hol használják az elemet: az összes `#[TermField]` mezőt végigjárja a Doctrine metaadatból, mezőnként egy lekérdezéssel (`usages()`, `count()`, a fához a `countAll($taxonomy)`). A fa nézetben az elem neve mellett zárójelben a használatok száma látszik ("Haj (12)"), az elem oldalán a fejlécben "Összesen 12 helyen használt". A törlés ablak (a `TermController` a saját sablonját adja a fa szerkesztőhöz: `@HgabkaTaxonomy/Admin/list.html.twig`) felsorolja, melyik entitás melyik mezőjében használt, és két utat ad: **törlés** (a hivatkozások lekerülnek, a gyerekek feljebb kerülnek), vagy **áthelyezés egy másik elemre**: a `TermMerger` a hivatkozásokat átírja a kiválasztott elemre (aki mindkettőt használta, csak az újat tartja meg, másolat nélkül), majd törli a régit. Csak ugyanannak a taxonómiának az elemére lehet áthelyezni, a gyökérre nem, és olyan elemre sem, amelynek alkategóriái vannak, ha van olyan mező, amely csak a legalsó szintű elemet fogadja. Az áthelyezés (`merge` művelet) a Sonata `DELETE` jogával fut, CSRF-tokennel.
+
 A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
 
 ## Fejlesztés
