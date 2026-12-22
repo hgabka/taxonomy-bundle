@@ -1,0 +1,5 @@
+hg_taxonomy:
+    term:
+        offline: offline
+    form:
+        empty: 'There are no terms in this taxonomy yet.'

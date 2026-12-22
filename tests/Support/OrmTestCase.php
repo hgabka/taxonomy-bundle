@@ -37,6 +37,8 @@ abstract class OrmTestCase extends TestCase
 
     protected TermFieldMetadataProvider $fields;
 
+    protected ManagerRegistry $registry;
+
     protected function setUp(): void
     {
         if (!extension_loaded('pdo_sqlite')) {
@@ -45,6 +47,7 @@ abstract class OrmTestCase extends TestCase
 
         $config = ORMSetup::createAttributeMetadataConfig($this->entityPaths(), true);
         $config->enableNativeLazyObjects(true);
+        $config->setRepositoryFactory(new TestRepositoryFactory(fn (): TermRepository => $this->terms));
 
         $events = new EventManager();
         $events->addEventSubscriber(new TreeListener());
@@ -54,7 +57,7 @@ abstract class OrmTestCase extends TestCase
         $this->em = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $config), $config, $events);
         new SchemaTool($this->em)->createSchema($this->em->getMetadataFactory()->getAllMetadata());
 
-        $registry = $this->createStub(ManagerRegistry::class);
+        $this->registry = $registry = $this->createStub(ManagerRegistry::class);
         // like the real one: no manager for a class that is not an entity
         $registry->method('getManagerForClass')->willReturnCallback(fn (string $class): ?EntityManager => $this->em->getMetadataFactory()->isTransient($class) ? null : $this->em);
         $registry->method('getManagers')->willReturn(['default' => $this->em]);

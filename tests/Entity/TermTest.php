@@ -102,4 +102,27 @@ class TermTest extends OrmTestCase
 
         self::assertSame(['taxonomy', 'online'], $indexes['idx_taxonomy_term_online']['columns'] ?? null);
     }
+
+    public function testThePathIsTheTitlesFromTheTopWithoutTheRoot(): void
+    {
+        $parfum = $this->term('categories', ['hu' => 'Parfüm']);
+        $noi = $this->term('categories', ['hu' => 'Női'], $parfum);
+        $virag = $this->term('categories', ['hu' => 'Virágos'], $noi);
+
+        self::assertSame('Parfüm', $parfum->getPath());
+        self::assertSame('Parfüm › Női › Virágos', $virag->getPath());
+        self::assertSame('Parfüm / Női / Virágos', $virag->getPath(' / '));
+    }
+
+    public function testATermIsEffectivelyOnlineWhenItAndItsAncestorsAre(): void
+    {
+        $parent = $this->term('categories', ['hu' => 'Szülő'], null, false);
+        $child = $this->term('categories', ['hu' => 'Gyerek'], $parent);
+        $other = $this->term('categories', ['hu' => 'Másik']);
+
+        self::assertFalse($parent->isEffectivelyOnline());
+        self::assertTrue($child->isOnline());
+        self::assertFalse($child->isEffectivelyOnline(), 'below an offline term');
+        self::assertTrue($other->isEffectivelyOnline());
+    }
 }

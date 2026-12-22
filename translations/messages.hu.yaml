@@ -1,0 +1,5 @@
+hg_taxonomy:
+    term:
+        offline: offline
+    form:
+        empty: 'Ebben a taxonómiában még nincs termin.'

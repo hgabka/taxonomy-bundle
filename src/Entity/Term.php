@@ -179,6 +179,35 @@ class Term extends AbstractNestedTreeEntity implements TranslatableInterface
     }
 
     /**
+     * Is the term there for the site: it is online and so are all its ancestors? (The query for lists is
+     * TermRepository::onlyVisible(), this is for a term that is loaded already.)
+     */
+    public function isEffectivelyOnline(): bool
+    {
+        for ($term = $this; null !== $term && !$term->isRoot(); $term = $term->getParent()) {
+            if (!$term->isOnline()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The titles from the top of the tree to the term ("Parfüm › Női"), without the hidden root: it tells two terms
+     * of the same title apart.
+     */
+    public function getPath(string $separator = ' › ', ?string $locale = null): string
+    {
+        $titles = [];
+        for ($term = $this; null !== $term && !$term->isRoot(); $term = $term->getParent()) {
+            array_unshift($titles, $term->getAnyTitle($locale) ?? '#' . ($term->getId() ?? '?'));
+        }
+
+        return implode($separator, $titles);
+    }
+
+    /**
      * The label in the lists of the choosers: the title indented by the level (the top level is not indented).
      */
     public function getOptionLabel(string $textIndent = '-'): string

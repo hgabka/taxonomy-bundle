@@ -73,6 +73,25 @@ A validáció mindenhol lefut, ahol a Symfony validátor: a termin a taxonómiá
 
 A `TermFieldMetadataProvider` adja a mezők leírását (`getFields`, `getField`, `all`; a `TermFieldDescriptor` tudja, egy- vagy többértékű-e). A `TermFieldCacheWarmer` a cache melegítésekor (deploy: `cache:clear`) ellenőrzi az összes entitást: ismeretlen taxonómia code, nem `Term`-re mutató vagy nem asszociáció mezőn lévő attribútum leállítja a deployt.
 
+## A term választó: `TermType`
+
+Egy form mező, amely egy taxonómia termjeiből választ (egyet vagy többet):
+
+```php
+$builder->add('topics', TermType::class, ['taxonomy' => 'blog_topic', 'multiple' => true, 'max' => 5]);
+```
+
+| Opció | Jelentés |
+| --- | --- |
+| `taxonomy` | a taxonómia code-ja (kötelező, ismeretlen code kivételt dob) |
+| `multiple` | több termin (a mező `ManyToMany`) |
+| `max` | legfeljebb ennyi termin, csak `multiple` mellett; a Select2 és a validátor is érvényesíti |
+| `only_leaves` | az alkategóriás termek le vannak tiltva (alapértelmezés `false`) |
+
+A lista a taxonómia termjeit adja fa sorrendben, a szinteket kötőjellel behúzva; az offline termek ott vannak, `(offline)` jelöléssel (a mező nyelvfüggetlen, a szűrés a megjelenítésnél történik). Üres taxonómiánál a mező súgója jelzi.
+
+A Select2-t a Sonata admin maga csinálja a select-ből, a bundle-nek nincs saját JavaScriptje: a `max` és a törölhetőség a Sonata `data-sonata-select2-*` attribútumain megy, ezért egy sima Sonata admin bármelyik form oldalán működik, nem kell hozzá `assets:install`.
+
 ## Fejlesztés
 
 ```bash
