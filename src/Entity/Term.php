@@ -25,6 +25,7 @@ use Hgabka\UtilsBundle\Traits\TranslatableTrait;
 #[ORM\Entity(repositoryClass: TermRepository::class)]
 #[ORM\Table(name: 'hg_taxonomy_term')]
 #[ORM\Index(name: 'idx_taxonomy_term_taxonomy', columns: ['taxonomy'])]
+#[ORM\Index(name: 'idx_taxonomy_term_online', columns: ['taxonomy', 'online'])]
 #[Gedmo\Tree(type: 'nested')]
 class Term extends AbstractNestedTreeEntity implements TranslatableInterface
 {

@@ -95,4 +95,11 @@ class TermTest extends OrmTestCase
 
         self::assertTrue($translation->isEmpty(), 'the copied taxonomy does not make it non-empty');
     }
+
+    public function testTheVisibilityFilterHasAnIndexOfTheTaxonomyAndTheOnlineFlag(): void
+    {
+        $indexes = $this->em->getClassMetadata(Term::class)->table['indexes'] ?? [];
+
+        self::assertSame(['taxonomy', 'online'], $indexes['idx_taxonomy_term_online']['columns'] ?? null);
+    }
 }
