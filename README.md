@@ -71,6 +71,30 @@ A validáció mindenhol lefut, ahol a Symfony validátor: a termin a taxonómiá
 
 A `TermFieldMetadataProvider` adja a mezők leírását (`getFields`, `getField`, `all`; a `TermFieldDescriptor` tudja, egy- vagy többértékű-e). A `TermFieldCacheWarmer` a cache melegítésekor (deploy: `cache:clear`) ellenőrzi az összes entitást: ismeretlen taxonómia code, nem `Term`-re mutató vagy nem asszociáció mezőn lévő attribútum leállítja a deployt.
 
+### A mező egy másik Sonata admin formján
+
+Ha egy entitás (pl. egy blogbejegyzés) saját adminján kell a term mező, a `TermFieldFormHelper` a `#[TermField]`-ből beállítja a `TermType`-ot (taxonómia, egy- vagy többértékű, `max`, `only_leaves`), így semmit nem kell kétszer megadni:
+
+```php
+use Hgabka\TaxonomyBundle\Form\TermFieldFormHelper;
+
+final class PostAdmin extends AbstractAdmin
+{
+    public function __construct(private readonly TermFieldFormHelper $termFields)
+    {
+        parent::__construct();
+    }
+
+    protected function configureFormFields(FormMapper $form): void
+    {
+        $this->termFields->add($form, 'topics');                      // a #[TermField] beállításaival
+        $this->termFields->add($form, 'mainCategory', ['required' => true, 'label' => 'Fő kategória']);
+    }
+}
+```
+
+A második paraméter az entitás property-je, a harmadik felülírja a beállításokat. A `required` alapból `false`: azt, hogy kötelező-e kitölteni, az entitás saját validációja mondja meg. A helper az admin entitásának osztályából találja meg a mezőt, ezért egy olyan property-re, amelyen nincs `#[TermField]`, kivételt dob.
+
 ## A term választó: `TermType`
 
 Egy form mező, amely egy taxonómia termjeiből választ (egyet vagy többet):
