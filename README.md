@@ -106,6 +106,39 @@ final class PostAdmin extends AbstractAdmin
 
 A második paraméter az entitás property-je, a harmadik felülírja a beállításokat. A `required` alapból `false`: azt, hogy kötelező-e kitölteni, az entitás saját validációja mondja meg. A helper az admin entitásának osztályából találja meg a mezőt, ezért egy olyan property-re, amelyen nincs `#[TermField]`, kivételt dob.
 
+### Példa: két mező ugyanabból a taxonómiából
+
+A hozzárendelés mezőhöz kötött, nem a taxonómiához: egy entitásnak annyi elem mezője lehet, amennyi kell, akár ugyanabból a taxonómiából is. Egy cikknek lehet egy fő kategóriája és legfeljebb három kapcsolódó kategóriája, mindkettő a `categories` taxonómiából:
+
+```php
+#[ORM\Entity]
+class Article
+{
+    #[ORM\ManyToOne(targetEntity: Term::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[TermField(taxonomy: 'categories')]
+    private ?Term $mainCategory = null;
+
+    /** @var Collection<int, Term> */
+    #[ORM\ManyToMany(targetEntity: Term::class)]
+    #[ORM\JoinTable(name: 'article_related')]
+    #[TermField(taxonomy: 'categories', max: 3)]
+    private Collection $relatedCategories;
+
+    /** @var Collection<int, Term> */
+    #[ORM\ManyToMany(targetEntity: Term::class)]
+    #[ORM\JoinTable(name: 'article_topics')]
+    #[TermField(taxonomy: 'tags', max: 5, allowCreate: true)]
+    private Collection $topics;
+}
+```
+
+Az adminon `$this->termFields->add($form, 'mainCategory')` és `->add($form, 'relatedCategories')`. A két mező a használatban, a szűrésben és a sablonban külön marad:
+
+- a törlés ablak és a használat-számláló külön sorban mondja meg, hogy egy elem a `mainCategory`-ban vagy a `relatedCategories`-ban hány helyen szerepel (`Article · mainCategory: 2`, `Article · relatedCategories: 1`);
+- `TermQueryHelper::filterByTerm($qb, 'a', 'relatedCategories', $term)` csak azokat a cikkeket adja, amelyeknél az elem a kapcsolódó kategóriák között van, a fő kategóriát nem nézi;
+- `terms_of(article, 'mainCategory')` és `terms_of(article, 'relatedCategories')` a saját mezőjének elemeit adja.
+
 ## Az elem választó: `TermType`
 
 Egy form mező, amely egy taxonómia termjeiből választ (egyet vagy többet):
