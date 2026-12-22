@@ -1,0 +1,132 @@
+{
+    "name": "hgabka/taxonomy-bundle",
+    "type": "symfony-bundle",
+    "description": "Taxonomies and terms (categories, tags) a field of any entity can point at, with a Sonata admin tree editor and an optional headless API",
+    "keywords": [
+        "taxonomy",
+        "tags",
+        "categories",
+        "terms",
+        "symfony"
+    ],
+    "homepage": "https://github.com/hgabka/taxonomy-bundle",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Gabe",
+            "email": "hgabka@gmail.com",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "a2lix/translation-form-bundle": "^4.0",
+        "doctrine/doctrine-bundle": "^2.11|^3.0",
+        "doctrine/orm": "^3.0",
+        "gedmo/doctrine-extensions": "^3.22",
+        "hgabka/doctrine-translatable-bundle": "^8.10",
+        "hgabka/utils-bundle": "^8.16.0",
+        "sonata-project/admin-bundle": "^4.0",
+        "sonata-project/doctrine-orm-admin-bundle": "^4.0",
+        "symfony/form": "^7.3|^8.0",
+        "symfony/framework-bundle": "^7.3|^8.0",
+        "symfony/security-core": "^7.3|^8.0",
+        "symfony/translation": "^7.3|^8.0",
+        "symfony/validator": "^7.3|^8.0"
+    },
+    "require-dev": {
+        "doctrine/doctrine-bundle": "^3.4",
+        "hgabka/acl-bundle": "^7.1|^8.0",
+        "knplabs/knp-menu": "^3.0",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpunit/phpunit": "^11.0|^12.0|^13.0",
+        "sonata-project/admin-bundle": "^4.46",
+        "sonata-project/doctrine-orm-admin-bundle": "^4.22",
+        "symfony/intl": "^8.0",
+        "symfony/security-acl": "^7.1|^8.0",
+        "symfony/yaml": "^7.3|^8.0",
+        "twig/twig": "^3.0"
+    },
+    "suggest": {
+        "hgabka/node-bundle": "The terms of a page in the headless API of the pages (the terms key)",
+        "hgabka/media-bundle": "Terms of the media (an external field, no change in the media bundle)"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hgabka\\TaxonomyBundle\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Hgabka\\TaxonomyBundle\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-master": "8.10.x-dev",
+            "dev-v8": "8.10.x-dev"
+        }
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/logger-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/media-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/settings-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/utils-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/seo-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/doctrine-translatable.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/doctrine-translatable-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/email-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/simple-content-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/i18n-routing-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/acl-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/security-acl.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/pagepart-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/node-bundle.git"
+        }
+    ]
+}
