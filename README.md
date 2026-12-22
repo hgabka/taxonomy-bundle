@@ -148,6 +148,33 @@ Validáció: legalább egy nyelven cím kell (`#[TermTitled]`), a slug kisbetű,
 
 A `TermType` választó erre nem vonatkozik: aki egy entitást szerkeszthet, az bármelyik taxonómia termjét kiválaszthatja.
 
+## Tag oldal és az elemek a sablonokban
+
+**Az elemhez tartozó entitások** (egy tag oldal, egy szűrő): a `TermQueryHelper` egy meglévő `QueryBuilder`-t szűkít, nem futtatja le, így lehet lapozni, rendezni, számolni.
+
+```php
+#[Route('/cimke/{slug}', name: 'tag')]
+public function tag(#[MapTerm('blog_topic')] Term $term, PostRepository $posts, TermQueryHelper $queries): Response
+{
+    $qb = $posts->createQueryBuilder('p')->andWhere('p.online = true');
+    $queries->filterByTerm($qb, 'p', 'topics', $term);   // az elemhez és az alá tartozókhoz rendelt bejegyzések
+
+    return $this->render('tag.html.twig', ['term' => $term, 'posts' => $paginator->paginate($qb)]);
+}
+```
+
+- **A hozzárendelés lefelé összegződik, felfelé nem öröklődik:** a "Női parfüm" elemhez rendelt entitás a "Parfüm" oldalán is szerepel, de ha egy entitás csak az általános "Parfüm" elemhez van rendelve, nem tartozik a "Női parfüm"-höz. `TermScope::Subtree` (alapértelmezés: az elem és az alá tartozók) vagy `TermScope::Exact` (csak ez az elem).
+- `filterByTerms($qb, $alias, $field, $terms, TermMatch::Any|All, $scope)`: bármelyik vagy mindegyik elemhez tartozók (pl. "címke1 ÉS címke2" szűrő). Elemek nélkül a lekérdezés változatlan.
+- A feltétel `EXISTS` alkérdés (többértékű mező) vagy `IN` (egyértékű), nem join: ha egy entitás az elem két alelemét is használja, egy sor marad, és a `Paginator` meg a számlálás helyes. Több szűrő és saját feltételek együtt is működnek.
+- Az offline elem (és ami alatta van) nincs ott: a szűrő nem ad találatot rá. Az adminhoz az utolsó paraméter (`$onlyVisible = false`).
+- `$queries->count($term, Post::class, 'topics', $scope)`: hány entitás tartozik az elemhez (egy entitás egyszer számít).
+
+**`#[MapTerm('taxonomia', parameter: 'slug')]`:** a controller argumentuma a route `{slug}` paraméteréből az elem a kérés nyelvén. Ismeretlen slug, offline elem és olyan elem, amelynek nincs címe a nyelven: 404. Egy elem másik nyelvű slugja átirányít a kérés nyelvű slugra 301-gyel (a query megmarad). Az átirányítást egy kivétel (`TermRedirectException`) és a `TermRedirectListener` végzi, az URL a projekt route-ja marad, a bundle csak a slugot adja (`term.slug(locale)`).
+
+**`TermResolver`:** `resolve($taxonomy, $slug, $locale)` (`ResolvedTerm`: az elem, a helyes slug, kell-e átirányítani), `breadcrumb($term, $locale)` (az elem és az alatta lévők útvonala a gyökér nélkül), `termsOf($entity, $field, $locale)` (az entitás elemei fa sorrendben, csak a láthatók), `effectiveTermsOf(...)` (és az elemek feletti elemek, mindegyik egyszer).
+
+**Twig:** `terms_of(entity, 'topics')`, `effective_terms_of(entity, 'topics')`, `term_tree('taxonomia')`, `term_breadcrumb(term)`, `term_count(term, 'App\\Entity\\Post', 'topics', 'subtree'|'exact')`. A nyelv alapból a kérésé, megadható. A cím és a slug nyelvfüggő: `term.title('hu')`, `term.slug('hu')` (egy betöltött entitás a `term.title`-t a saját aktuális nyelvén adja).
+
 ## Fejlesztés
 
 ```bash

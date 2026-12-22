@@ -162,6 +162,29 @@ class TermRepository extends NestedTreeRepository implements ServiceEntityReposi
     }
 
     /**
+     * The term of a slug in any language (the first one, when the slug is of terms of different languages).
+     */
+    public function findOneBySlugInAnyLocale(string $taxonomy, string $slug, bool $onlyVisible = true): ?Term
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->innerJoin('t.translations', 'tr', 'WITH', "tr.slug = :slug AND tr.title IS NOT NULL AND tr.title <> ''")
+            ->where('t.taxonomy = :taxonomy')
+            ->andWhere('t.parent IS NOT NULL')
+            ->setParameter('taxonomy', $taxonomy)
+            ->setParameter('slug', $slug)
+            ->orderBy('t.id', 'ASC')
+            ->setMaxResults(1)
+        ;
+        if ($onlyVisible) {
+            $this->onlyVisible($qb);
+        }
+
+        $term = $qb->getQuery()->getOneOrNullResult();
+
+        return $term instanceof Term ? $term : null;
+    }
+
+    /**
      * The ids of the descendants of a term (and the term itself), in the order of the tree. By default only the
      * visible ones, so what is below an offline term is not in the list.
      *
