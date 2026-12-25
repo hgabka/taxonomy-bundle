@@ -218,6 +218,8 @@ public function tag(#[MapTerm('blog_topic')] Term $term, PostRepository $posts, 
 
 ## Headless API
 
+A végpontok a node-bundle (8.23-tól) `GET /openapi.json` OpenAPI leírásában is benne vannak, ha mindkét API importálva van.
+
 Csak olvasható JSON API a taxonómiákhoz és az elemekhez, a node-bundle oldal API-jának mintájára. Az útvonalak opt-in: a projekt a `config/routes.yaml`-ban a választott prefixszel importálja.
 
 ```yaml
