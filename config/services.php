@@ -17,7 +17,7 @@ return static function (ContainerConfigurator $container): void {
     ;
 
     $services->load('Hgabka\\TaxonomyBundle\\', '../src/')
-        ->exclude('../src/{Admin,Entity,Field/TermFieldMetadataProvider.php,Exception,Taxonomy/TaxonomyDefinition.php,Taxonomy/TaxonomyRegistry.php,Field/TermFieldDescriptor.php,Usage/TermUsage.php,Taxonomy/ResolvedTerm.php,EventListener/PageTermsApiListener.php,Attribute,Validator/Constraint/TermField.php,Validator/Constraint/TermDepth.php,Validator/Constraint/TermTitled.php,Validator/Constraint/UniqueTermSlug.php,HgabkaTaxonomyBundle.php}')
+        ->exclude('../src/{Admin,Api/TaxonomyApiDescription.php,Entity,Field/TermFieldMetadataProvider.php,Exception,Taxonomy/TaxonomyDefinition.php,Taxonomy/TaxonomyRegistry.php,Field/TermFieldDescriptor.php,Usage/TermUsage.php,Taxonomy/ResolvedTerm.php,EventListener/PageTermsApiListener.php,Attribute,Validator/Constraint/TermField.php,Validator/Constraint/TermDepth.php,Validator/Constraint/TermTitled.php,Validator/Constraint/UniqueTermSlug.php,HgabkaTaxonomyBundle.php}')
     ;
 
     $services->set(TaxonomyAccess::class)

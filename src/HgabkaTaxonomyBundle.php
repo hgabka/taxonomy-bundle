@@ -2,6 +2,7 @@
 
 namespace Hgabka\TaxonomyBundle;
 
+use Hgabka\TaxonomyBundle\Api\TaxonomyApiDescription;
 use Hgabka\TaxonomyBundle\EventListener\PageTermsApiListener;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use InvalidArgumentException;
@@ -131,6 +132,14 @@ class HgabkaTaxonomyBundle extends AbstractBundle
         ;
 
         $container->import('../config/services.php');
+
+        // the endpoints in the OpenAPI description of the node bundle (8.23)
+        if (interface_exists('Hgabka\\NodeBundle\\Api\\OpenApi\\OpenApiProviderInterface')) {
+            $container->services()
+                ->set(TaxonomyApiDescription::class)
+                ->tag('hgabka_node.openapi_provider')
+            ;
+        }
 
         // the terms of a page in its API form: only with the node bundle (it is not needed, the event is listened to by name)
         if ($config['api']['page_terms'] && class_exists('Hgabka\\NodeBundle\\Event\\PageNormalizeEvent')) {
