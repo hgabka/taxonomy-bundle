@@ -6,6 +6,9 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Taxonomy\TermDepthRule;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermDepthRuleTest extends OrmTestCase
 {
     private TermDepthRule $rule;
@@ -15,13 +18,6 @@ class TermDepthRuleTest extends OrmTestCase
         parent::setUp();
 
         $this->rule = new TermDepthRule($this->taxonomies, $this->terms);
-    }
-
-    private function fresh(Term $term): Term
-    {
-        $this->em->refresh($term);
-
-        return $term;
     }
 
     public function testATermUnderAParentOfTheSameTaxonomyIsFine(): void
@@ -121,5 +117,12 @@ class TermDepthRuleTest extends OrmTestCase
 
         self::assertNull($this->rule->violation($new, $top));
         self::assertSame(0, $this->terms->getSubtreeHeight($new));
+    }
+
+    private function fresh(Term $term): Term
+    {
+        $this->em->refresh($term);
+
+        return $term;
     }
 }

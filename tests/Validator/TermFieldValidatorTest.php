@@ -6,31 +6,20 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermFieldValidator;
+use InvalidArgumentException;
 use stdClass;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Exception\UnexpectedValueException;
-use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
 /**
  * @extends ConstraintValidatorTestCase<TermFieldValidator>
+ *
+ * @coversNothing
  */
 class TermFieldValidatorTest extends ConstraintValidatorTestCase
 {
-    protected function createValidator(): TermFieldValidator
-    {
-        return new TermFieldValidator();
-    }
-
-    private function term(string $taxonomy, string $title = 'Szépség', bool $leaf = true): Term
-    {
-        $term = new Term($taxonomy);
-        $term->setTitle($title, 'hu')->setParent(new Term($taxonomy));
-        $term->setLeft(2)->setRight($leaf ? 3 : 5);
-
-        return $term;
-    }
-
     public function testNothingIsValid(): void
     {
         $this->validator->validate(null, new TermField('tags'));
@@ -169,8 +158,22 @@ class TermFieldValidatorTest extends ConstraintValidatorTestCase
 
     public function testALimitBelowOneIsRefused(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         new TermField('tags', max: 0);
+    }
+
+    protected function createValidator(): TermFieldValidator
+    {
+        return new TermFieldValidator();
+    }
+
+    private function term(string $taxonomy, string $title = 'Szépség', bool $leaf = true): Term
+    {
+        $term = new Term($taxonomy);
+        $term->setTitle($title, 'hu')->setParent(new Term($taxonomy));
+        $term->setLeft(2)->setRight($leaf ? 3 : 5);
+
+        return $term;
     }
 }

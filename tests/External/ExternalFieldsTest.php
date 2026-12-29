@@ -14,28 +14,11 @@ use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
 /**
  * The terms of an entity that has no term property of its own (an entity of another bundle): TermAssignment rows.
+ *
+ * @coversNothing
  */
 class ExternalFieldsTest extends OrmTestCase
 {
-    private function document(string $title = 'Doc'): Document
-    {
-        $document = new Document($title);
-        $this->em->persist($document);
-        $this->em->flush();
-
-        return $document;
-    }
-
-    /**
-     * @param list<Term> $terms
-     *
-     * @return list<string>
-     */
-    private function titles(array $terms): array
-    {
-        return array_map(static fn (Term $t): string => (string) $t->getTitle('hu'), $terms);
-    }
-
     public function testTheExternalFieldsAreFieldsOfTheEntity(): void
     {
         $fields = $this->fields->getFields(Document::class);
@@ -240,5 +223,24 @@ class ExternalFieldsTest extends OrmTestCase
 
         $this->expectException(InvalidTermFieldException::class);
         $fields->getFields(Document::class);
+    }
+
+    private function document(string $title = 'Doc'): Document
+    {
+        $document = new Document($title);
+        $this->em->persist($document);
+        $this->em->flush();
+
+        return $document;
+    }
+
+    /**
+     * @param list<Term> $terms
+     *
+     * @return list<string>
+     */
+    private function titles(array $terms): array
+    {
+        return array_map(static fn (Term $t): string => (string) $t->getTitle('hu'), $terms);
     }
 }

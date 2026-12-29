@@ -10,6 +10,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * The constraint on the Term itself, as the validator of a project runs it (the attribute of the entity).
+ *
+ * @coversNothing
  */
 class TermDepthValidatorTest extends OrmTestCase
 {

@@ -6,6 +6,9 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * @coversNothing
+ */
 class TermCreatorTest extends OrmTestCase
 {
     public function testANewTitleMakesATermUnderTheRootThatIsNotFlushed(): void

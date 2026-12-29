@@ -12,6 +12,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
+/**
+ * @coversNothing
+ */
 class TermValueResolverTest extends OrmTestCase
 {
     private TermValueResolver $resolver;
@@ -21,22 +24,6 @@ class TermValueResolverTest extends OrmTestCase
         parent::setUp();
 
         $this->resolver = new TermValueResolver(new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner));
-    }
-
-    private function argument(?string $type = Term::class, string $taxonomy = 'tags', string $parameter = 'slug'): ArgumentMetadata
-    {
-        return new ArgumentMetadata('term', $type, false, false, null, false, [new MapTerm($taxonomy, $parameter)]);
-    }
-
-    private function request(string $slug, string $locale = 'hu'): Request
-    {
-        $request = new Request(['page' => '2']);
-        $request->setLocale($locale);
-        $request->attributes->set('slug', $slug);
-        $request->attributes->set('_route', 'tag');
-        $request->attributes->set('_route_params', ['slug' => $slug]);
-
-        return $request;
     }
 
     public function testTheTermOfTheSlugIsTheArgument(): void
@@ -92,5 +79,21 @@ class TermValueResolverTest extends OrmTestCase
 
         self::assertSame([], [...$this->resolver->resolve($this->request('szepseg'), $this->argument('string'))]);
         self::assertSame([], [...$this->resolver->resolve($this->request('szepseg'), new ArgumentMetadata('term', Term::class, false, false, null))]);
+    }
+
+    private function argument(?string $type = Term::class, string $taxonomy = 'tags', string $parameter = 'slug'): ArgumentMetadata
+    {
+        return new ArgumentMetadata('term', $type, false, false, null, false, [new MapTerm($taxonomy, $parameter)]);
+    }
+
+    private function request(string $slug, string $locale = 'hu'): Request
+    {
+        $request = new Request(['page' => '2']);
+        $request->setLocale($locale);
+        $request->attributes->set('slug', $slug);
+        $request->attributes->set('_route', 'tag');
+        $request->attributes->set('_route_params', ['slug' => $slug]);
+
+        return $request;
     }
 }

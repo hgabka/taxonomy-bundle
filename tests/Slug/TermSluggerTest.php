@@ -6,6 +6,9 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Slug\TermSlugger;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermSluggerTest extends OrmTestCase
 {
     public function testTheSlugOfATitleIsLowerCaseAscii(): void

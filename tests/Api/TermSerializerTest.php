@@ -10,16 +10,11 @@ use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class TermSerializerTest extends OrmTestCase
 {
-    /**
-     * @param iterable<TermNormalizerInterface> $normalizers
-     */
-    private function serializer(iterable $normalizers = []): TermSerializer
-    {
-        return new TermSerializer($this->terms, new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner), $this->taxonomies, new IdentityTranslator(), $normalizers);
-    }
-
     public function testTheTaxonomiesAreTheConfiguredOnes(): void
     {
         $taxonomies = $this->serializer()->serializeTaxonomies('hu');
@@ -177,5 +172,13 @@ class TermSerializerTest extends OrmTestCase
         self::assertSame('pink', $full['color']);
         self::assertSame('Szépség', $summary['title'], 'the key of the bundle stays');
         self::assertArrayNotHasKey('never', $full, 'a normalizer that does not support the term adds nothing');
+    }
+
+    /**
+     * @param iterable<TermNormalizerInterface> $normalizers
+     */
+    private function serializer(iterable $normalizers = []): TermSerializer
+    {
+        return new TermSerializer($this->terms, new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner), $this->taxonomies, new IdentityTranslator(), $normalizers);
     }
 }

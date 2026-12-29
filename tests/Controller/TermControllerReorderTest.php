@@ -14,23 +14,11 @@ use Symfony\Component\Translation\IdentityTranslator;
 /**
  * A move that the tree does not allow is turned down before anything is done. (A move that is allowed goes on to the
  * action of the utils bundle, that needs a whole admin: it is tried in a real one.)
+ *
+ * @coversNothing
  */
 class TermControllerReorderTest extends OrmTestCase
 {
-    private function controller(): TermController
-    {
-        return new TermController(
-            $this->createStub(ManagerRegistry::class),
-            new TaxonomyRoots($this->terms, $this->taxonomies),
-            $this->taxonomies,
-            $this->terms,
-            new TermDepthRule($this->taxonomies, $this->terms),
-            new IdentityTranslator(),
-            $this->usage,
-            $this->merger,
-        );
-    }
-
     public function testAMoveThatGoesTooDeepIsTurnedDown(): void
     {
         $top = $this->term('sections', ['hu' => 'Blog']);
@@ -58,5 +46,19 @@ class TermControllerReorderTest extends OrmTestCase
 
         self::assertSame(422, $response->getStatusCode());
         self::assertSame(['Error' => 'hg_taxonomy.validation.parent_descendant'], json_decode((string) $response->getContent(), true));
+    }
+
+    private function controller(): TermController
+    {
+        return new TermController(
+            $this->createStub(ManagerRegistry::class),
+            new TaxonomyRoots($this->terms, $this->taxonomies),
+            $this->taxonomies,
+            $this->terms,
+            new TermDepthRule($this->taxonomies, $this->terms),
+            new IdentityTranslator(),
+            $this->usage,
+            $this->merger,
+        );
     }
 }

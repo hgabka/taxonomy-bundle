@@ -13,6 +13,9 @@ use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use InvalidArgumentException;
 
+/**
+ * @coversNothing
+ */
 class TermQueryHelperTest extends OrmTestCase
 {
     private TermQueryHelper $helper;
@@ -22,43 +25,6 @@ class TermQueryHelperTest extends OrmTestCase
         parent::setUp();
 
         $this->helper = new TermQueryHelper($this->fields, $this->terms, $this->registry);
-    }
-
-    private function post(string $title, ?Term $main = null, Term ...$topics): Post
-    {
-        $post = new Post();
-        $post->title = $title;
-        $post->setMainCategory($main);
-        foreach ($topics as $topic) {
-            $post->getTopics()->add($topic);
-        }
-        $this->em->persist($post);
-        $this->em->flush();
-
-        return $post;
-    }
-
-    private function posts(): QueryBuilder
-    {
-        return $this->em->createQueryBuilder()->select('p')->from(Post::class, 'p')->orderBy('p.title');
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function titles(QueryBuilder $qb): array
-    {
-        /** @var list<Post> $posts */
-        $posts = $qb->getQuery()->getResult();
-
-        return array_map(static fn (Post $p): string => $p->title, $posts);
-    }
-
-    private function fresh(Term ...$terms): void
-    {
-        foreach ($terms as $term) {
-            $this->em->refresh($term);
-        }
     }
 
     public function testAFieldOfManyTermsIsFilteredByATerm(): void
@@ -199,5 +165,42 @@ class TermQueryHelperTest extends OrmTestCase
         $this->expectException(InvalidTermFieldException::class);
 
         $this->helper->filterByTerm($this->posts(), 'p', 'title', $beauty);
+    }
+
+    private function post(string $title, ?Term $main = null, Term ...$topics): Post
+    {
+        $post = new Post();
+        $post->title = $title;
+        $post->setMainCategory($main);
+        foreach ($topics as $topic) {
+            $post->getTopics()->add($topic);
+        }
+        $this->em->persist($post);
+        $this->em->flush();
+
+        return $post;
+    }
+
+    private function posts(): QueryBuilder
+    {
+        return $this->em->createQueryBuilder()->select('p')->from(Post::class, 'p')->orderBy('p.title');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function titles(QueryBuilder $qb): array
+    {
+        /** @var list<Post> $posts */
+        $posts = $qb->getQuery()->getResult();
+
+        return array_map(static fn (Post $p): string => $p->title, $posts);
+    }
+
+    private function fresh(Term ...$terms): void
+    {
+        foreach ($terms as $term) {
+            $this->em->refresh($term);
+        }
     }
 }

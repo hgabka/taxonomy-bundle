@@ -6,22 +6,11 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Entity\TermTranslation;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermHierarchyTest extends OrmTestCase
 {
-    /**
-     * @return array<string, mixed>
-     */
-    private function nodeOf(string $taxonomy): array
-    {
-        $root = $this->terms->findRoot($taxonomy);
-        self::assertNotNull($root);
-        $tree = $this->terms->getHierarchy($root, true);
-        self::assertIsArray($tree);
-        self::assertCount(1, $tree, 'the root only');
-
-        return $tree[0];
-    }
-
     public function testTheHierarchyStartsWithTheRootWhichIsLevelZero(): void
     {
         $this->term('categories', ['hu' => 'Parfüm']);
@@ -140,7 +129,21 @@ class TermHierarchyTest extends OrmTestCase
 
         self::assertSame(1, ($noi->getRight() ?? 0) - ($noi->getLeft() ?? 0), 'the term is a leaf now');
         self::assertSame(0, $this->terms->getSubtreeHeight($noi));
-        self::assertEquals(['Parfüm' => 1, 'Női' => 2, 'Virágos' => 2], array_column(array_map(static fn (Term $t): array => [$t->getTitle('hu'), $t->getLevel()], $this->terms->findByTaxonomy('categories', null, false)), 1, 0));
+        self::assertSame(['Parfüm' => 1, 'Női' => 2, 'Virágos' => 2], array_column(array_map(static fn (Term $t): array => [$t->getTitle('hu'), $t->getLevel()], $this->terms->findByTaxonomy('categories', null, false)), 1, 0));
         self::assertTrue($this->terms->verify());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function nodeOf(string $taxonomy): array
+    {
+        $root = $this->terms->findRoot($taxonomy);
+        self::assertNotNull($root);
+        $tree = $this->terms->getHierarchy($root, true);
+        self::assertIsArray($tree);
+        self::assertCount(1, $tree, 'the root only');
+
+        return $tree[0];
     }
 }

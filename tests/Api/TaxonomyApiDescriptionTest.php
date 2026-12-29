@@ -12,6 +12,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 
+/**
+ * @coversNothing
+ */
 class TaxonomyApiDescriptionTest extends TestCase
 {
     public static function setUpBeforeClass(): void

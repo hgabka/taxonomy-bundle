@@ -6,6 +6,9 @@ use Doctrine\ORM\PersistentCollection;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermSlugListenerTest extends OrmTestCase
 {
     public function testANewTermGetsItsSlugsWhenSaved(): void

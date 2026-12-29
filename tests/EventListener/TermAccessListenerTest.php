@@ -12,6 +12,9 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
+/**
+ * @coversNothing
+ */
 class TermAccessListenerTest extends OrmTestCase
 {
     private int $tagId;
@@ -25,24 +28,6 @@ class TermAccessListenerTest extends OrmTestCase
         $this->taxonomies = new \Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry(['tags' => [], 'sections' => ['role' => 'ROLE_SECTIONS'], 'categories' => ['max_depth' => null]]);
         $this->tagId = (int) $this->term('tags', ['hu' => 'Szépség'])->getId();
         $this->blogId = (int) $this->term('sections', ['hu' => 'Blog'])->getId();
-    }
-
-    /**
-     * @param list<string> $roles
-     */
-    private function listener(array $roles): TermAccessListener
-    {
-        return new TermAccessListener($this->terms, new TaxonomyAccess(new RoleChecker($roles), $this->taxonomies));
-    }
-
-    /**
-     * @param null|callable $controller the controller of the request; the controller of the terms by default
-     */
-    private function event(Request $request, ?callable $controller = null): ControllerEvent
-    {
-        $controller ??= [$this->createStub(TermController::class), 'listAction'];
-
-        return new ControllerEvent($this->createStub(HttpKernelInterface::class), $controller, $request, HttpKernelInterface::MAIN_REQUEST);
     }
 
     public function testATaxonomyWithoutARoleIsOpen(): void
@@ -125,5 +110,23 @@ class TermAccessListenerTest extends OrmTestCase
         $this->listener([])(...[$this->event(new Request(['id' => '99999', 'parent' => 'abc']))]);
 
         $this->expectNotToPerformAssertions();
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function listener(array $roles): TermAccessListener
+    {
+        return new TermAccessListener($this->terms, new TaxonomyAccess(new RoleChecker($roles), $this->taxonomies));
+    }
+
+    /**
+     * @param null|callable $controller the controller of the request; the controller of the terms by default
+     */
+    private function event(Request $request, ?callable $controller = null): ControllerEvent
+    {
+        $controller ??= [$this->createStub(TermController::class), 'listAction'];
+
+        return new ControllerEvent($this->createStub(HttpKernelInterface::class), $controller, $request, HttpKernelInterface::MAIN_REQUEST);
     }
 }

@@ -11,31 +11,11 @@ use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Document;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
+/**
+ * @coversNothing
+ */
 class PruneTest extends OrmTestCase
 {
-    private function pruner(?TaxonomyRegistry $taxonomies = null): TaxonomyPruner
-    {
-        return new TaxonomyPruner($this->registry, $this->fields, $taxonomies ?? $this->taxonomies);
-    }
-
-    /**
-     * A document that is gone from the database behind the back of the entity manager, with its assignment left.
-     */
-    private function orphan(): void
-    {
-        $beauty = $this->term('tags', ['hu' => 'Szépség']);
-        $kept = new Document('Marad');
-        $gone = new Document('Elmegy');
-        $this->em->persist($kept);
-        $this->em->persist($gone);
-        $this->em->flush();
-        $this->assigner->assign($kept, 'tags', [$beauty]);
-        $this->assigner->assign($gone, 'tags', [$beauty]);
-        $this->em->flush();
-
-        $this->em->getConnection()->executeStatement('DELETE FROM fx_document WHERE id = ?', [$gone->getId()]);
-    }
-
     public function testTheAssignmentsOfAnEntityThatIsGoneAreFoundAndDeleted(): void
     {
         $this->orphan();
@@ -110,5 +90,28 @@ class PruneTest extends OrmTestCase
         self::assertStringContainsString('Nothing else to report', $tester->getDisplay());
         unset($tester);
         self::assertInstanceOf(Term::class, $this->term('tags', ['hu' => 'X']));
+    }
+
+    private function pruner(?TaxonomyRegistry $taxonomies = null): TaxonomyPruner
+    {
+        return new TaxonomyPruner($this->registry, $this->fields, $taxonomies ?? $this->taxonomies);
+    }
+
+    /**
+     * A document that is gone from the database behind the back of the entity manager, with its assignment left.
+     */
+    private function orphan(): void
+    {
+        $beauty = $this->term('tags', ['hu' => 'Szépség']);
+        $kept = new Document('Marad');
+        $gone = new Document('Elmegy');
+        $this->em->persist($kept);
+        $this->em->persist($gone);
+        $this->em->flush();
+        $this->assigner->assign($kept, 'tags', [$beauty]);
+        $this->assigner->assign($gone, 'tags', [$beauty]);
+        $this->em->flush();
+
+        $this->em->getConnection()->executeStatement('DELETE FROM fx_document WHERE id = ?', [$gone->getId()]);
     }
 }

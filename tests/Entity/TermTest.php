@@ -4,7 +4,11 @@ namespace Hgabka\TaxonomyBundle\Tests\Entity;
 
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
+use LogicException;
 
+/**
+ * @coversNothing
+ */
 class TermTest extends OrmTestCase
 {
     public function testATermExistsInTheLanguagesItHasATitleIn(): void
@@ -134,7 +138,7 @@ class TermTest extends OrmTestCase
         $category = $this->term('categories', ['hu' => 'Parfüm']);
         $this->em->clear();
 
-        $load = fn (Term $t): Term => $this->em->find(Term::class, $t->getId()) ?? throw new \LogicException('not found');
+        $load = fn (Term $t): Term => $this->em->find(Term::class, $t->getId()) ?? throw new LogicException('not found');
 
         self::assertFalse($load($tags)->canHaveChildren(), 'the terms of a flat list have no children');
         self::assertTrue($load($section)->canHaveChildren(), 'level 1 of a two level tree');

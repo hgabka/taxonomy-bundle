@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class AdminMenuListenerTest extends OrmTestCase
 {
     private TaxonomyRegistry $configured;
@@ -33,60 +36,6 @@ class AdminMenuListenerTest extends OrmTestCase
             'blog' => ['name' => 'taxonomy.blog', 'role' => 'ROLE_BLOG', 'max_depth' => 2, 'icon' => 'fa fa-pencil'],
             'news' => ['role' => 'ROLE_NEWS'],
         ]);
-    }
-
-    private function admin(bool $granted, ?TaxonomyAccess $access = null): TermAdmin
-    {
-        // hasAccess() and generateMenuUrl() are final: a real admin, with a handler that allows (or not) and a route generator
-        $security = $this->createStub(SecurityHandlerInterface::class);
-        $security->method('isGranted')->willReturn($granted);
-        $routes = $this->createStub(RouteGeneratorInterface::class);
-        $routes->method('generateMenuUrl')->willReturnCallback(function ($admin, string $name, array $parameters): array {
-            $this->generated[] = [$name, $parameters];
-
-            return ['route' => 'admin_term_' . $name, 'routeParameters' => $parameters, 'routeAbsolute' => false];
-        });
-        $routes->method('generateUrl')->willReturnCallback(static fn ($admin, string $name, array $parameters): string => '/term/' . $name . '?taxonomy=' . ($parameters['taxonomy'] ?? ''));
-        $routes->method('hasAdminRoute')->willReturn(false);
-
-        $admin = new TermAdmin();
-        $admin->setSecurityHandler($security);
-        $admin->setRouteGenerator($routes);
-        $admin->setTaxonomyAccess($access ?? $this->access([]));
-
-        return $admin;
-    }
-
-    /**
-     * @param list<string> $roles
-     */
-    private function access(array $roles): TaxonomyAccess
-    {
-        return new TaxonomyAccess(new RoleChecker($roles), $this->configured);
-    }
-
-    private function menu(): ItemInterface
-    {
-        $menu = new MenuFactory()->createItem('root');
-        $menu->addChild(AdminMenuListener::GROUP)->addChild('hg_taxonomy.admin.term');
-
-        return $menu;
-    }
-
-    /**
-     * @param list<string> $roles
-     */
-    private function build(array $roles, ItemInterface $menu, bool $granted = true, ?Request $request = null): void
-    {
-        $access = $this->access($roles);
-        $requests = new RequestStack();
-        if (null !== $request) {
-            $requests->push($request);
-        }
-
-        new AdminMenuListener($this->admin($granted, $access), $access, $this->terms, $requests, new IdentityTranslator())
-            ->addMenuItems(new ConfigureMenuEvent(new MenuFactory(), $menu))
-        ;
     }
 
     public function testTheTaxonomiesTakeThePlaceOfTheItemOfTheAdmin(): void
@@ -193,5 +142,59 @@ class AdminMenuListenerTest extends OrmTestCase
     public function testTheDashboardCardIsEmptyWithoutAccessToTheAdmin(): void
     {
         self::assertSame([], $this->admin(false, $this->access(['ROLE_BLOG']))->getDashboardActions());
+    }
+
+    private function admin(bool $granted, ?TaxonomyAccess $access = null): TermAdmin
+    {
+        // hasAccess() and generateMenuUrl() are final: a real admin, with a handler that allows (or not) and a route generator
+        $security = $this->createStub(SecurityHandlerInterface::class);
+        $security->method('isGranted')->willReturn($granted);
+        $routes = $this->createStub(RouteGeneratorInterface::class);
+        $routes->method('generateMenuUrl')->willReturnCallback(function ($admin, string $name, array $parameters): array {
+            $this->generated[] = [$name, $parameters];
+
+            return ['route' => 'admin_term_' . $name, 'routeParameters' => $parameters, 'routeAbsolute' => false];
+        });
+        $routes->method('generateUrl')->willReturnCallback(static fn ($admin, string $name, array $parameters): string => '/term/' . $name . '?taxonomy=' . ($parameters['taxonomy'] ?? ''));
+        $routes->method('hasAdminRoute')->willReturn(false);
+
+        $admin = new TermAdmin();
+        $admin->setSecurityHandler($security);
+        $admin->setRouteGenerator($routes);
+        $admin->setTaxonomyAccess($access ?? $this->access([]));
+
+        return $admin;
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function access(array $roles): TaxonomyAccess
+    {
+        return new TaxonomyAccess(new RoleChecker($roles), $this->configured);
+    }
+
+    private function menu(): ItemInterface
+    {
+        $menu = new MenuFactory()->createItem('root');
+        $menu->addChild(AdminMenuListener::GROUP)->addChild('hg_taxonomy.admin.term');
+
+        return $menu;
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function build(array $roles, ItemInterface $menu, bool $granted = true, ?Request $request = null): void
+    {
+        $access = $this->access($roles);
+        $requests = new RequestStack();
+        if (null !== $request) {
+            $requests->push($request);
+        }
+
+        new AdminMenuListener($this->admin($granted, $access), $access, $this->terms, $requests, new IdentityTranslator())
+            ->addMenuItems(new ConfigureMenuEvent(new MenuFactory(), $menu))
+        ;
     }
 }

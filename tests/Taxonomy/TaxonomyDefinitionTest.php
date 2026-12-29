@@ -6,6 +6,9 @@ use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyDefinition;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @coversNothing
+ */
 class TaxonomyDefinitionTest extends TestCase
 {
     public function testTheDefaultsAreAFlatListWithATagsIcon(): void

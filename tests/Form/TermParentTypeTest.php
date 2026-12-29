@@ -10,6 +10,9 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class TermParentTypeTest extends OrmTestCase
 {
     private FormFactoryInterface $forms;
@@ -23,16 +26,6 @@ class TermParentTypeTest extends OrmTestCase
             ->addType(new TermParentType($this->taxonomies, new IdentityTranslator()))
             ->getFormFactory()
         ;
-    }
-
-    /**
-     * @return list<string> the labels of the parents the term may have
-     */
-    private function parentsOf(Term $term): array
-    {
-        $view = $this->forms->create(TermParentType::class, null, ['term' => $term])->createView();
-
-        return array_map(static fn ($choice): string => $choice->label, array_values($view->vars['choices']));
     }
 
     public function testTheRootIsTheTopLevelAndTheTermsOfTheTaxonomyAreTheOthers(): void
@@ -80,5 +73,15 @@ class TermParentTypeTest extends OrmTestCase
         $this->expectException(\Symfony\Component\OptionsResolver\Exception\MissingOptionsException::class);
 
         $this->forms->create(TermParentType::class);
+    }
+
+    /**
+     * @return list<string> the labels of the parents the term may have
+     */
+    private function parentsOf(Term $term): array
+    {
+        $view = $this->forms->create(TermParentType::class, null, ['term' => $term])->createView();
+
+        return array_map(static fn ($choice): string => $choice->label, array_values($view->vars['choices']));
     }
 }

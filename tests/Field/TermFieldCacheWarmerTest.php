@@ -8,6 +8,9 @@ use Hgabka\TaxonomyBundle\Field\TermFieldCacheWarmer;
 use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermFieldCacheWarmerTest extends OrmTestCase
 {
     public function testAProjectWithGoodTermFieldsWarmsUpAndPreloadsNothing(): void
