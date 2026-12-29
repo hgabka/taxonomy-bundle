@@ -10,8 +10,46 @@ use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use stdClass;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class PageTermsApiListenerTest extends OrmTestCase
 {
+    public function testAPageWithTermFieldsGetsTheTermsKey(): void
+    {
+        $post = new Post();
+        $post->setMainCategory($this->term('categories', ['hu' => 'Parfüm']));
+        $post->getTopics()->add($this->term('tags', ['hu' => 'Szépség']));
+        $this->em->persist($post);
+        $this->em->flush();
+        $event = $this->event($post);
+
+        $this->listener()->onNormalize($event);
+
+        $data = $event->getData();
+        self::assertSame('Egy', $data['title'], 'what was there stays');
+        self::assertSame(['mainCategory', 'topics', 'related'], array_keys($data['terms']));
+        self::assertSame('Parfüm', $data['terms']['mainCategory']['title'], 'a field of one term: the term');
+        self::assertSame(['Szépség'], array_column($data['terms']['topics'], 'title'));
+        self::assertSame([], $data['terms']['related']);
+    }
+
+    public function testAPageWithoutTermFieldsIsLeftAlone(): void
+    {
+        $event = $this->event(new stdClass());
+
+        $this->listener()->onNormalize($event);
+
+        self::assertSame(['title' => 'Egy'], $event->getData());
+    }
+
+    public function testSomethingThatIsNotThatEventIsLeftAlone(): void
+    {
+        $this->listener()->onNormalize(new stdClass());
+
+        $this->expectNotToPerformAssertions();
+    }
+
     private function listener(): PageTermsApiListener
     {
         $resolver = new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner);
@@ -60,40 +98,5 @@ class PageTermsApiListenerTest extends OrmTestCase
                 $this->data = $data;
             }
         };
-    }
-
-    public function testAPageWithTermFieldsGetsTheTermsKey(): void
-    {
-        $post = new Post();
-        $post->setMainCategory($this->term('categories', ['hu' => 'Parfüm']));
-        $post->getTopics()->add($this->term('tags', ['hu' => 'Szépség']));
-        $this->em->persist($post);
-        $this->em->flush();
-        $event = $this->event($post);
-
-        $this->listener()->onNormalize($event);
-
-        $data = $event->getData();
-        self::assertSame('Egy', $data['title'], 'what was there stays');
-        self::assertSame(['mainCategory', 'topics', 'related'], array_keys($data['terms']));
-        self::assertSame('Parfüm', $data['terms']['mainCategory']['title'], 'a field of one term: the term');
-        self::assertSame(['Szépség'], array_column($data['terms']['topics'], 'title'));
-        self::assertSame([], $data['terms']['related']);
-    }
-
-    public function testAPageWithoutTermFieldsIsLeftAlone(): void
-    {
-        $event = $this->event(new stdClass());
-
-        $this->listener()->onNormalize($event);
-
-        self::assertSame(['title' => 'Egy'], $event->getData());
-    }
-
-    public function testSomethingThatIsNotThatEventIsLeftAlone(): void
-    {
-        $this->listener()->onNormalize(new stdClass());
-
-        $this->expectNotToPerformAssertions();
     }
 }

@@ -11,14 +11,13 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Throwable;
 
+/**
+ * @coversNothing
+ */
 class TermRedirectListenerTest extends TestCase
 {
-    private function event(\Throwable $exception): ExceptionEvent
-    {
-        return new ExceptionEvent($this->createStub(HttpKernelInterface::class), new Request(), HttpKernelInterface::MAIN_REQUEST, $exception);
-    }
-
     public function testTheRightSlugIsGoneToWithA301(): void
     {
         $urls = $this->createMock(UrlGeneratorInterface::class);
@@ -40,5 +39,10 @@ class TermRedirectListenerTest extends TestCase
         (new TermRedirectListener($this->createStub(UrlGeneratorInterface::class)))($event);
 
         self::assertNull($event->getResponse());
+    }
+
+    private function event(Throwable $exception): ExceptionEvent
+    {
+        return new ExceptionEvent($this->createStub(HttpKernelInterface::class), new Request(), HttpKernelInterface::MAIN_REQUEST, $exception);
     }
 }

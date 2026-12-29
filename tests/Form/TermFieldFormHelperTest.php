@@ -2,21 +2,21 @@
 
 namespace Hgabka\TaxonomyBundle\Tests\Form;
 
-use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
-use Sonata\AdminBundle\Security\Handler\SecurityHandlerInterface;
-use Hgabka\TaxonomyBundle\Tests\Support\RoleChecker;
-use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
-use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
-use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Admin\TermAdmin;
+use Hgabka\TaxonomyBundle\Exception\InvalidTermFieldException;
+use Hgabka\TaxonomyBundle\Field\TermFieldMetadataProvider;
 use Hgabka\TaxonomyBundle\Form\TermFieldFormHelper;
 use Hgabka\TaxonomyBundle\Form\Type\TermType;
+use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
+use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
+use Hgabka\TaxonomyBundle\Tests\Support\RoleChecker;
 use Sonata\AdminBundle\Admin\AdminInterface;
+use Sonata\AdminBundle\Builder\FormContractorInterface;
 use Sonata\AdminBundle\FieldDescription\FieldDescriptionInterface;
 use Sonata\AdminBundle\Form\FormMapper;
-use Sonata\AdminBundle\Builder\FormContractorInterface;
+use Sonata\AdminBundle\Security\Handler\SecurityHandlerInterface;
 use Sonata\AdminBundle\Translator\LabelTranslatorStrategyInterface;
 use Symfony\Bridge\Doctrine\Form\DoctrineOrmExtension;
 use Symfony\Component\Form\AbstractTypeExtension;
@@ -25,22 +25,11 @@ use Symfony\Component\Form\Forms;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class TermFieldFormHelperTest extends OrmTestCase
 {
-    /**
-     * @param list<string> $roles    the roles of the user
-     * @param bool         $mayCreate does the admin of the terms let the user create
-     */
-    private function helper(array $roles = [], bool $mayCreate = true): TermFieldFormHelper
-    {
-        $security = $this->createStub(SecurityHandlerInterface::class);
-        $security->method('isGranted')->willReturn($mayCreate);
-        $admin = new TermAdmin();
-        $admin->setSecurityHandler($security);
-
-        return new TermFieldFormHelper($this->fields, $this->taxonomies, new TaxonomyAccess(new RoleChecker($roles), $this->taxonomies), $admin);
-    }
-
     public function testASingleFieldIsOneTermOfItsTaxonomy(): void
     {
         $options = $this->helper()->options(Post::class, 'mainCategory');
@@ -152,5 +141,19 @@ class TermFieldFormHelperTest extends OrmTestCase
     public function testWhatIsGivenOverridesTheNewTermsToo(): void
     {
         self::assertFalse($this->helper()->options(Post::class, 'topics', ['allow_create' => false])['allow_create']);
+    }
+
+    /**
+     * @param list<string> $roles     the roles of the user
+     * @param bool         $mayCreate does the admin of the terms let the user create
+     */
+    private function helper(array $roles = [], bool $mayCreate = true): TermFieldFormHelper
+    {
+        $security = $this->createStub(SecurityHandlerInterface::class);
+        $security->method('isGranted')->willReturn($mayCreate);
+        $admin = new TermAdmin();
+        $admin->setSecurityHandler($security);
+
+        return new TermFieldFormHelper($this->fields, $this->taxonomies, new TaxonomyAccess(new RoleChecker($roles), $this->taxonomies), $admin);
     }
 }

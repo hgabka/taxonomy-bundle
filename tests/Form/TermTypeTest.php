@@ -15,6 +15,9 @@ use Symfony\Component\Form\Forms;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class TermTypeTest extends OrmTestCase
 {
     private FormFactoryInterface $forms;
@@ -28,22 +31,6 @@ class TermTypeTest extends OrmTestCase
             ->addType(new TermType($this->taxonomies, new IdentityTranslator(), $this->creator))
             ->getFormFactory()
         ;
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     */
-    private function form(array $options, mixed $data = null): FormInterface
-    {
-        return $this->forms->create(TermType::class, $data, $options);
-    }
-
-    /**
-     * @return list<string> the labels of the options
-     */
-    private function labels(FormView $view): array
-    {
-        return array_map(static fn ($choice): string => $choice->label, array_values($view->vars['choices']));
     }
 
     public function testOnlyTheTermsOfTheTaxonomyAreChoicesInTheOrderOfTheTree(): void
@@ -295,5 +282,21 @@ class TermTypeTest extends OrmTestCase
         $view = $this->form(['taxonomy' => 'tags', 'allow_create' => true])->createView();
 
         self::assertSame('hg_taxonomy.form.empty_create', $view->vars['help']);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function form(array $options, mixed $data = null): FormInterface
+    {
+        return $this->forms->create(TermType::class, $data, $options);
+    }
+
+    /**
+     * @return list<string> the labels of the options
+     */
+    private function labels(FormView $view): array
+    {
+        return array_map(static fn ($choice): string => $choice->label, array_values($view->vars['choices']));
     }
 }

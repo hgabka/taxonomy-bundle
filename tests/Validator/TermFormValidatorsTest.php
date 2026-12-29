@@ -9,6 +9,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * What the form of a term is asked for: a title in some language, a slug that is right and free.
+ *
+ * @coversNothing
  */
 class TermFormValidatorsTest extends OrmTestCase
 {
@@ -19,11 +21,6 @@ class TermFormValidatorsTest extends OrmTestCase
         parent::setUp();
 
         $this->validator = BundleValidatorFactory::validator($this->terms, $this->taxonomies);
-    }
-
-    private function newTerm(string $taxonomy = 'tags'): Term
-    {
-        return new Term($taxonomy)->setParent($this->terms->getOrCreateRoot($taxonomy));
     }
 
     public function testATermWithATitleInOneLanguageIsFine(): void
@@ -104,5 +101,10 @@ class TermFormValidatorsTest extends OrmTestCase
         $term = $this->newTerm()->setTitle('Szépség', 'hu');
 
         self::assertCount(0, $this->validator->validate($term));
+    }
+
+    private function newTerm(string $taxonomy = 'tags'): Term
+    {
+        return new Term($taxonomy)->setParent($this->terms->getOrCreateRoot($taxonomy));
     }
 }

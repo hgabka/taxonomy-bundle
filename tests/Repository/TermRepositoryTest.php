@@ -6,6 +6,9 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermRepositoryTest extends OrmTestCase
 {
     public function testReadingNeverMakesTheRoot(): void

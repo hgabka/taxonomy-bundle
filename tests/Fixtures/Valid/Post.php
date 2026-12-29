@@ -12,13 +12,13 @@ use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
 #[ORM\Table(name: 'fx_post')]
 class Post
 {
+    #[ORM\Column]
+    public string $title = '';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
-
-    #[ORM\Column]
-    public string $title = '';
 
     #[ORM\ManyToOne(targetEntity: Term::class)]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]

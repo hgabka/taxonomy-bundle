@@ -8,33 +8,11 @@ use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use Hgabka\TaxonomyBundle\Usage\TermMerger;
 use InvalidArgumentException;
 
+/**
+ * @coversNothing
+ */
 class TermMergerTest extends OrmTestCase
 {
-    private function post(?Term $main, Term ...$topics): Post
-    {
-        $post = new Post();
-        $post->setMainCategory($main);
-        foreach ($topics as $topic) {
-            $post->getTopics()->add($topic);
-        }
-        $this->em->persist($post);
-        $this->em->flush();
-
-        return $post;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function topicsOf(Post $post): array
-    {
-        $this->em->clear();
-        $found = $this->em->find(Post::class, $post->getId());
-        self::assertInstanceOf(Post::class, $found);
-
-        return array_values(array_map(static fn (Term $t): string => (string) $t->getTitle('hu'), $found->getTopics()->toArray()));
-    }
-
     public function testTheUsesMoveToTheOtherTermAndTheTermIsDeleted(): void
     {
         $from = $this->term('tags', ['hu' => 'Régi']);
@@ -52,18 +30,6 @@ class TermMergerTest extends OrmTestCase
         self::assertSame(['Új'], $this->topicsOf($b));
         self::assertNull($this->em->find(Term::class, $fromId), 'the term is gone');
         self::assertTrue($this->terms->verify());
-    }
-
-    /**
-     * @param list<string> $titles
-     *
-     * @return list<string>
-     */
-    private function sorted(array $titles): array
-    {
-        sort($titles);
-
-        return $titles;
     }
 
     public function testAnEntityThatHasBothKeepsTheOtherOnce(): void
@@ -157,5 +123,42 @@ class TermMergerTest extends OrmTestCase
         } catch (InvalidArgumentException) {
             self::assertSame(['A'], $this->topicsOf($post));
         }
+    }
+
+    private function post(?Term $main, Term ...$topics): Post
+    {
+        $post = new Post();
+        $post->setMainCategory($main);
+        foreach ($topics as $topic) {
+            $post->getTopics()->add($topic);
+        }
+        $this->em->persist($post);
+        $this->em->flush();
+
+        return $post;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function topicsOf(Post $post): array
+    {
+        $this->em->clear();
+        $found = $this->em->find(Post::class, $post->getId());
+        self::assertInstanceOf(Post::class, $found);
+
+        return array_values(array_map(static fn (Term $t): string => (string) $t->getTitle('hu'), $found->getTopics()->toArray()));
+    }
+
+    /**
+     * @param list<string> $titles
+     *
+     * @return list<string>
+     */
+    private function sorted(array $titles): array
+    {
+        sort($titles);
+
+        return $titles;
     }
 }

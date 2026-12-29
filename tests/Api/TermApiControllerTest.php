@@ -14,6 +14,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Translation\IdentityTranslator;
 
+/**
+ * @coversNothing
+ */
 class TermApiControllerTest extends OrmTestCase
 {
     private TermApiController $controller;
@@ -32,17 +35,6 @@ class TermApiControllerTest extends OrmTestCase
             $utils,
             120,
         );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function data(JsonResponse $response): array
-    {
-        $data = json_decode((string) $response->getContent(), true);
-        self::assertIsArray($data);
-
-        return $data;
     }
 
     public function testTheTaxonomiesAreListedInALanguage(): void
@@ -137,5 +129,16 @@ class TermApiControllerTest extends OrmTestCase
         $revalidate = new Request();
         $revalidate->headers->set('If-None-Match', $etag);
         self::assertSame(304, $this->controller->terms($revalidate, 'tags', 'hu')->getStatusCode());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function data(JsonResponse $response): array
+    {
+        $data = json_decode((string) $response->getContent(), true);
+        self::assertIsArray($data);
+
+        return $data;
     }
 }

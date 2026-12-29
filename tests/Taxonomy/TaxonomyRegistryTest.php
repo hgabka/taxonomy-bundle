@@ -6,6 +6,9 @@ use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @coversNothing
+ */
 class TaxonomyRegistryTest extends TestCase
 {
     public function testTheTaxonomiesComeInTheOrderOfTheConfiguration(): void

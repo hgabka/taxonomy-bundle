@@ -3,11 +3,11 @@
 namespace Hgabka\TaxonomyBundle\Tests\External;
 
 use Doctrine\Common\Collections\Collection;
+use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Form\ExternalTermFieldFormExtension;
 use Hgabka\TaxonomyBundle\Form\TermFieldFormHelper;
 use Hgabka\TaxonomyBundle\Form\Type\TermType;
-use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Security\TaxonomyAccess;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Document;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\DocumentHelper;
@@ -23,6 +23,9 @@ use Symfony\Component\Form\Forms;
 use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Component\Validator\Validation;
 
+/**
+ * @coversNothing
+ */
 class ExternalTermFieldFormExtensionTest extends OrmTestCase
 {
     private FormFactoryInterface $forms;
@@ -46,16 +49,6 @@ class ExternalTermFieldFormExtensionTest extends OrmTestCase
             ->addTypeExtension(new ExternalTermFieldFormExtension($this->fields, $this->assigner, $helper, [DocumentType::class => [[Document::class, 'tags', null], [Document::class, 'category', null]], DocumentHelperType::class => [[Document::class, 'tags', 'getDocument']]]))
             ->getFormFactory()
         ;
-    }
-
-    /**
-     * @param list<Term> $terms
-     *
-     * @return list<string>
-     */
-    private function titles(array $terms): array
-    {
-        return array_map(static fn (Term $t): string => (string) $t->getTitle('hu'), $terms);
     }
 
     public function testTheFormGetsTheExternalFields(): void
@@ -180,5 +173,15 @@ class ExternalTermFieldFormExtensionTest extends OrmTestCase
         $this->em->flush();
 
         self::assertSame(['Haj'], $this->titles($this->assigner->get($document, 'tags')));
+    }
+
+    /**
+     * @param list<Term> $terms
+     *
+     * @return list<string>
+     */
+    private function titles(array $terms): array
+    {
+        return array_map(static fn (Term $t): string => (string) $t->getTitle('hu'), $terms);
     }
 }

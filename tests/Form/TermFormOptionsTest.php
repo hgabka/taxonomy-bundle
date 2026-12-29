@@ -10,6 +10,9 @@ use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 
+/**
+ * @coversNothing
+ */
 class TermFormOptionsTest extends TestCase
 {
     public function testTheTabsAreTheLanguagesOfTheProjectWithATitleAndASlug(): void

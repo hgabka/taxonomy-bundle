@@ -6,22 +6,13 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Article;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
+use ReflectionProperty;
 
+/**
+ * @coversNothing
+ */
 class TermUsageCounterTest extends OrmTestCase
 {
-    private function post(?Term $main, Term ...$topics): Post
-    {
-        $post = new Post();
-        $post->setMainCategory($main);
-        foreach ($topics as $topic) {
-            $post->getTopics()->add($topic);
-        }
-        $this->em->persist($post);
-        $this->em->flush();
-
-        return $post;
-    }
-
     public function testATermThatIsNotUsedHasNoUses(): void
     {
         $term = $this->term('tags', ['hu' => 'Szépség']);
@@ -78,9 +69,9 @@ class TermUsageCounterTest extends OrmTestCase
         $this->em->flush();
 
         // Article has a field of one term (section) and many (labels, from the mapped superclass)
-        $reflection = new \ReflectionProperty($article, 'section');
+        $reflection = new ReflectionProperty($article, 'section');
         $reflection->setValue($article, $section);
-        $labels = new \ReflectionProperty($article, 'labels');
+        $labels = new ReflectionProperty($article, 'labels');
         $labels->getValue($article)->add($label);
         $this->em->flush();
 
@@ -92,5 +83,18 @@ class TermUsageCounterTest extends OrmTestCase
     public function testATermNotSavedYetHasNoUses(): void
     {
         self::assertSame([], $this->usage->usages(new Term('tags')));
+    }
+
+    private function post(?Term $main, Term ...$topics): Post
+    {
+        $post = new Post();
+        $post->setMainCategory($main);
+        foreach ($topics as $topic) {
+            $post->getTopics()->add($topic);
+        }
+        $this->em->persist($post);
+        $this->em->flush();
+
+        return $post;
     }
 }

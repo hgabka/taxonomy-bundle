@@ -11,24 +11,11 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
  * The configuration as the extension of the bundle reads it.
+ *
+ * @coversNothing
  */
 class ConfigurationTest extends TestCase
 {
-    /**
-     * @param array<string, mixed> $config
-     */
-    private function load(array $config): ContainerBuilder
-    {
-        $container = new ContainerBuilder();
-        $container->setParameter('kernel.environment', 'test');
-        $container->setParameter('kernel.debug', true);
-        $container->setParameter('kernel.project_dir', '/srv/app');
-
-        new HgabkaTaxonomyBundle()->getContainerExtension()?->load([$config], $container);
-
-        return $container;
-    }
-
     public function testTheDefaultIsNoTaxonomies(): void
     {
         $container = $this->load([]);
@@ -96,5 +83,20 @@ class ConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->load(['taxonomies' => ['blog_topic' => ['max_depth' => 'deep']]]);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function load(array $config): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.environment', 'test');
+        $container->setParameter('kernel.debug', true);
+        $container->setParameter('kernel.project_dir', '/srv/app');
+
+        new HgabkaTaxonomyBundle()->getContainerExtension()?->load([$config], $container);
+
+        return $container;
     }
 }

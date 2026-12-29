@@ -7,6 +7,9 @@ use Hgabka\TaxonomyBundle\Taxonomy\TermResolver;
 use Hgabka\TaxonomyBundle\Tests\Fixtures\Valid\Post;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TermResolverTest extends OrmTestCase
 {
     private TermResolver $resolver;
@@ -16,16 +19,6 @@ class TermResolverTest extends OrmTestCase
         parent::setUp();
 
         $this->resolver = new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner);
-    }
-
-    /**
-     * @param list<Term> $terms
-     *
-     * @return list<string>
-     */
-    private function titles(array $terms, string $locale = 'hu'): array
-    {
-        return array_map(static fn (Term $t): string => (string) $t->getTitle($locale), $terms);
     }
 
     public function testASlugOfTheLanguageFindsTheTerm(): void
@@ -90,19 +83,6 @@ class TermResolverTest extends OrmTestCase
         self::assertSame(['Perfume'], $this->titles($this->resolver->breadcrumb($women, 'en'), 'en'), 'the subterm has no English title');
     }
 
-    private function post(?Term $main, Term ...$topics): Post
-    {
-        $post = new Post();
-        $post->setMainCategory($main);
-        foreach ($topics as $topic) {
-            $post->getTopics()->add($topic);
-        }
-        $this->em->persist($post);
-        $this->em->flush();
-
-        return $post;
-    }
-
     public function testTheTermsOfAnEntityAreInTheOrderOfTheTreeAndOnlyTheVisibleOnes(): void
     {
         $b = $this->term('tags', ['hu' => 'B']);
@@ -159,5 +139,28 @@ class TermResolverTest extends OrmTestCase
         $this->em->flush();
 
         self::assertSame(['Parfüm', 'Női', 'Férfi'], $this->titles($this->resolver->effectiveTermsOf($post, 'related')), 'the term above is once');
+    }
+
+    /**
+     * @param list<Term> $terms
+     *
+     * @return list<string>
+     */
+    private function titles(array $terms, string $locale = 'hu'): array
+    {
+        return array_map(static fn (Term $t): string => (string) $t->getTitle($locale), $terms);
+    }
+
+    private function post(?Term $main, Term ...$topics): Post
+    {
+        $post = new Post();
+        $post->setMainCategory($main);
+        foreach ($topics as $topic) {
+            $post->getTopics()->add($topic);
+        }
+        $this->em->persist($post);
+        $this->em->flush();
+
+        return $post;
     }
 }

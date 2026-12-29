@@ -12,14 +12,11 @@ use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
 /**
  * Term fields that cannot work: the provider names each, the warmer stops the deploy.
+ *
+ * @coversNothing
  */
 class TermFieldProblemsTest extends OrmTestCase
 {
-    protected function entityPaths(): array
-    {
-        return [...parent::entityPaths(), __DIR__ . '/../Fixtures/Invalid'];
-    }
-
     public function testEveryProblemIsListedWithItsField(): void
     {
         $problems = $this->fields->problems();
@@ -57,5 +54,10 @@ class TermFieldProblemsTest extends OrmTestCase
         $this->expectExceptionMessage('The term fields of the project are not right');
 
         $warmer->warmUp('/tmp');
+    }
+
+    protected function entityPaths(): array
+    {
+        return [...parent::entityPaths(), __DIR__ . '/../Fixtures/Invalid'];
     }
 }

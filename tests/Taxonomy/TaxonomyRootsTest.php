@@ -6,13 +6,11 @@ use Hgabka\TaxonomyBundle\Exception\UnknownTaxonomyException;
 use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRoots;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 
+/**
+ * @coversNothing
+ */
 class TaxonomyRootsTest extends OrmTestCase
 {
-    private function roots(): TaxonomyRoots
-    {
-        return new TaxonomyRoots($this->terms, $this->taxonomies);
-    }
-
     public function testTheRootIsMadeForTheOneWhoMayCreate(): void
     {
         $root = $this->roots()->forTaxonomy('tags', true);
@@ -41,5 +39,10 @@ class TaxonomyRootsTest extends OrmTestCase
         $this->expectException(UnknownTaxonomyException::class);
 
         $this->roots()->forTaxonomy('nothing', true);
+    }
+
+    private function roots(): TaxonomyRoots
+    {
+        return new TaxonomyRoots($this->terms, $this->taxonomies);
     }
 }

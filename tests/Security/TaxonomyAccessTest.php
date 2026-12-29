@@ -7,19 +7,11 @@ use Hgabka\TaxonomyBundle\Taxonomy\TaxonomyRegistry;
 use Hgabka\TaxonomyBundle\Tests\Support\RoleChecker;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @coversNothing
+ */
 class TaxonomyAccessTest extends TestCase
 {
-    /**
-     * @param list<string> $roles
-     */
-    private function access(array $roles): TaxonomyAccess
-    {
-        return new TaxonomyAccess(
-            new RoleChecker($roles),
-            new TaxonomyRegistry(['tags' => [], 'blog' => ['role' => 'ROLE_BLOG'], 'news' => ['role' => 'ROLE_NEWS']]),
-        );
-    }
-
     public function testATaxonomyWithoutARoleIsForEveryone(): void
     {
         self::assertTrue($this->access([])->canAccess('tags'), 'the roles of the admin decide, not this');
@@ -52,5 +44,16 @@ class TaxonomyAccessTest extends TestCase
         self::assertSame(['tags', 'news'], array_keys($this->access(['ROLE_NEWS'])->accessible()));
         self::assertSame(['tags'], array_keys($this->access([])->accessible()));
         self::assertSame(['tags', 'blog', 'news'], array_keys($this->access(['ROLE_BLOG', 'ROLE_NEWS'])->accessible()));
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function access(array $roles): TaxonomyAccess
+    {
+        return new TaxonomyAccess(
+            new RoleChecker($roles),
+            new TaxonomyRegistry(['tags' => [], 'blog' => ['role' => 'ROLE_BLOG'], 'news' => ['role' => 'ROLE_NEWS']]),
+        );
     }
 }

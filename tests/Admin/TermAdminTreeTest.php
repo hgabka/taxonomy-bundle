@@ -4,34 +4,17 @@ namespace Hgabka\TaxonomyBundle\Tests\Admin;
 
 use Hgabka\TaxonomyBundle\Admin\TermAdmin;
 use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
+use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Translation\IdentityTranslator;
 
 /**
  * What the tree editor shows: the titles and the icons of the nodes, the root as the taxonomy, the root that stays.
+ *
+ * @coversNothing
  */
 class TermAdminTreeTest extends OrmTestCase
 {
-    private function admin(string $locale = 'hu'): TermAdmin
-    {
-        $admin = new TermAdmin();
-        $admin->setTranslator(new IdentityTranslator());
-        $admin->setTaxonomies($this->taxonomies);
-        $admin->setTermRepository($this->terms);
-        $admin->setRequest(new Request(attributes: ['_locale' => $locale], server: []));
-        $admin->getRequest()->setLocale($locale);
-
-        return $admin;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function node(array $overrides = []): array
-    {
-        return $overrides + ['id' => 7, 'lvl' => 1, 'lft' => 2, 'rgt' => 3, 'taxonomy' => 'categories', 'titles' => ['hu' => 'Parfüm', 'en' => 'Perfume'], 'hidden' => false];
-    }
-
     public function testTheRootOfATreeShowsTheNameOfItsTaxonomy(): void
     {
         $root = $this->node(['lvl' => 0, 'titles' => [], 'taxonomy' => 'sections']);
@@ -104,9 +87,29 @@ class TermAdminTreeTest extends OrmTestCase
 
     public function testTheMergeNeedsTheDeleteRight(): void
     {
-        $mapping = new \ReflectionMethod(TermAdmin::class, 'getAccessMapping');
+        $mapping = new ReflectionMethod(TermAdmin::class, 'getAccessMapping');
 
         self::assertSame('DELETE', $mapping->invoke($this->admin())['merge']);
         self::assertSame('REORDER', $mapping->invoke($this->admin())['reorder'], 'what the tree editor has stays');
+    }
+
+    private function admin(string $locale = 'hu'): TermAdmin
+    {
+        $admin = new TermAdmin();
+        $admin->setTranslator(new IdentityTranslator());
+        $admin->setTaxonomies($this->taxonomies);
+        $admin->setTermRepository($this->terms);
+        $admin->setRequest(new Request(attributes: ['_locale' => $locale], server: []));
+        $admin->getRequest()->setLocale($locale);
+
+        return $admin;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function node(array $overrides = []): array
+    {
+        return $overrides + ['id' => 7, 'lvl' => 1, 'lft' => 2, 'rgt' => 3, 'taxonomy' => 'categories', 'titles' => ['hu' => 'Parfüm', 'en' => 'Perfume'], 'hidden' => false];
     }
 }

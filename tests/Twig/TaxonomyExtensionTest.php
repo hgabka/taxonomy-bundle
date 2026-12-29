@@ -12,37 +12,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
+/**
+ * @coversNothing
+ */
 class TaxonomyExtensionTest extends OrmTestCase
 {
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function render(string $template, array $context = []): string
-    {
-        $extension = new TaxonomyExtension(
-            new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner),
-            $this->terms,
-            new TermQueryHelper($this->fields, $this->terms, $this->registry),
-            $this->requests,
-        );
-        $twig = new Environment(new ArrayLoader(['t' => $template]));
-        $twig->addExtension($extension);
-
-        return trim($twig->render('t', $context));
-    }
-
-    private function post(Term ...$topics): Post
-    {
-        $post = new Post();
-        foreach ($topics as $topic) {
-            $post->getTopics()->add($topic);
-        }
-        $this->em->persist($post);
-        $this->em->flush();
-
-        return $post;
-    }
-
     public function testTheTermsOfAnEntityInTheLanguageOfTheRequest(): void
     {
         $post = $this->post($this->term('tags', ['hu' => 'Szépség', 'en' => 'Beauty']), $this->term('tags', ['hu' => 'Haj']));
@@ -94,5 +68,34 @@ class TaxonomyExtensionTest extends OrmTestCase
 
         self::assertSame('2', $this->render("{{ term_count(term, class, 'topics') }}", ['term' => $beauty, 'class' => Post::class]));
         self::assertSame('2', $this->render("{{ term_count(term, class, 'topics', 'exact') }}", ['term' => $beauty, 'class' => Post::class]));
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function render(string $template, array $context = []): string
+    {
+        $extension = new TaxonomyExtension(
+            new TermResolver($this->terms, $this->fields, $this->registry, $this->assigner),
+            $this->terms,
+            new TermQueryHelper($this->fields, $this->terms, $this->registry),
+            $this->requests,
+        );
+        $twig = new Environment(new ArrayLoader(['t' => $template]));
+        $twig->addExtension($extension);
+
+        return trim($twig->render('t', $context));
+    }
+
+    private function post(Term ...$topics): Post
+    {
+        $post = new Post();
+        foreach ($topics as $topic) {
+            $post->getTopics()->add($topic);
+        }
+        $this->em->persist($post);
+        $this->em->flush();
+
+        return $post;
     }
 }

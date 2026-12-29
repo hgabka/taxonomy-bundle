@@ -13,6 +13,9 @@ use Hgabka\TaxonomyBundle\Tests\Support\OrmTestCase;
 use Hgabka\TaxonomyBundle\Validator\Constraint\TermField;
 use stdClass;
 
+/**
+ * @coversNothing
+ */
 class TermFieldMetadataProviderTest extends OrmTestCase
 {
     public function testTheFieldsOfAnEntityComeFromTheAttributesAndTheMapping(): void
@@ -83,7 +86,7 @@ class TermFieldMetadataProviderTest extends OrmTestCase
         self::assertTrue($fields['topics']->isAllowCreate($manual), 'the field says yes');
         self::assertFalse($fields['mainCategory']->isAllowCreate($manual), 'the field says nothing: the taxonomy decides');
         self::assertTrue($fields['mainCategory']->isAllowCreate($open));
-        self::assertFalse((new TermFieldDescriptor(Post::class, 'x', 'tags', false, null, false, false))->isAllowCreate($open), 'the field says no');
+        self::assertFalse(new TermFieldDescriptor(Post::class, 'x', 'tags', false, null, false, false)->isAllowCreate($open), 'the field says no');
     }
 
     public function testADescriptorMakesTheConstraintAgain(): void
