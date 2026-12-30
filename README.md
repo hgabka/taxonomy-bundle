@@ -2,8 +2,6 @@
 
 Taxonómiák és elemek (kategóriák, címkék), amelyekre **egy entitás bármelyik mezője** hivatkozhat. A hozzárendelés egysége a mező, nem az entitás: egy entitásnak annyi elem-mezője lehet, amennyi kell, akár ugyanabból a taxonómiából is (pl. `mainCategory` és `relatedCategories`).
 
-> Állapot: készül. Kész: bundle váz, konfig, `TaxonomyRegistry`, a `Term` entitás (+ fordítások), `TermRepository`, `TermSlugger`. A terv: `~/.claude/plans/taxonomy-bundle.md`.
-
 ## Telepítés
 
 ```bash
@@ -175,7 +173,7 @@ A jogosultságot az admin szokásos Sonata szerepei adják (`ROLE_HG_TAXONOMY_AD
 
 **Menü és dashboard:** az oldalsó Sonata menüben a `hg_taxonomy.group` csoportba az `AdminMenuListener` a felhasználó taxonómiáit teszi (az admin `list` joga és a taxonómia `role`-ja szerint szűrve, a taxonómia ikonjával és nevével, az aktuális taxonómia kiemelve), a csoport eredeti, taxonómia nélküli eleme helyett. A dashboard kártya gombjai is a taxonómiák (a `TermAdmin::configureDashboardActions()`), az alap "új" és "lista" gomb nélkül. A csoport címe a `hg_taxonomy.group` fordítási kulcs.
 
-**A fa nézet:** a fa gyökércsomópontja a taxonómia (neve és ikonja, nem mozgatható), alatta az elemek: levél `fa fa-tag`, alkategóriás `fa fa-folder-o`, offline (vagy offline szülő alatti) `fa fa-chain-broken` ikonnal, a címek az szerkesztő nyelvén (ha nincs, az első elérhető). Ehhez az utils-bundle 8.17.1-es `getTreeIcon()` hookja kell. A `TermRepository::getHierarchy()` egy lekérdezéssel hozzáteszi a csomópontokhoz a címeket (`titles`) és a `hidden` jelzőt.
+**A fa nézet:** a fa gyökércsomópontja a taxonómia (neve és ikonja, nem mozgatható), alatta az elemek: levél `fa fa-tag`, alkategóriás `fa fa-folder-o`, offline (vagy offline szülő alatti) `fa fa-chain-broken` ikonnal, a címek a szerkesztő nyelvén (ha nincs, az első elérhető). Ehhez az utils-bundle 8.17.1-es `getTreeIcon()` hookja kell. A `TermRepository::getHierarchy()` egy lekérdezéssel hozzáteszi a csomópontokhoz a címeket (`titles`) és a `hidden` jelzőt.
 
 **Mélység:** a `#[TermDepth]` constraint a `Term`-en (és a `TermDepthRule`) szerveroldalon őrzi, hogy az elem szülője ugyanabból a taxonómiából való, nem az elem saját részfájában van, és az elem a leszármazottaival együtt nem megy mélyebbre, mint a taxonómia `max_depth`-je. Az átmozgatást (`reorderAction`) is ellenőrzi: szabálytalan mozgatásra `422` és hibaüzenet, az utils-bundle 8.17.2-től a fa-szerkesztő ezt kiírja és újratölti a fát (előtte a csomópont a felületen odébb maradt, amíg az oldalt újra nem töltötték).
 
